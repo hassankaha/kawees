@@ -1,0 +1,3191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- viewport-fit=cover unlocks env(safe-area-inset-*) on iPhone X / notched & edge-to-edge screens -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kaha POS">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="icon.png">
+    <!-- Dynamic Web App Manifest hook for standalone PWA / Home Screen support -->
+    <link id="pwaManifestLink" rel="manifest" href="manifest.json">
+    <title>Kaha POS Systems</title>
+    <!-- Tailwind CSS CDN for responsive multi-device layout utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #0f172a;
+            --text-muted: #475569;
+            --text-soft: #64748b;
+            --border-color: #cbd5e1;
+            --border-subtle: #e2e8f0;
+            --primary: #0f172a;
+            --accent: #1E56E5;
+            --accent-hover: #1744b8;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #1E56E5;
+            --info: #2563eb;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0b1120;
+            --surface: #1e293b;
+            --surface-2: #0f172a;
+            --text: #f8fafc;
+            --text-muted: #cbd5e1;
+            --text-soft: #94a3b8;
+            --border-color: #475569;
+            --border-subtle: #334155;
+            --primary: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Main Application Shell */
+        #appShell {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            padding-left: var(--safe-left);
+            padding-right: var(--safe-right);
+        }
+
+        #topHeader {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: calc(0.6rem + var(--safe-top)) 0.85rem 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            border-bottom: 1px solid #1e293b;
+            flex-shrink: 0;
+        }
+
+        #mainScroll {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 0.75rem;
+        }
+
+        #bottomNav {
+            background: var(--surface);
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 0.35rem;
+            padding-bottom: calc(0.35rem + var(--safe-bottom));
+            display: flex;
+            overflow-x: auto;
+            flex-shrink: 0;
+            gap: 0.15rem;
+        }
+
+        .nav-btn {
+            flex: 1 0 auto;
+            min-width: 68px;
+            min-height: 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.15rem;
+            padding: 0.35rem 0.5rem;
+            border: none;
+            background: transparent;
+            color: var(--text-soft);
+            font-size: 0.68rem;
+            font-weight: 600;
+            border-radius: 0.6rem;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .nav-btn.active {
+            color: var(--accent);
+            background: rgba(30, 86, 229, 0.12);
+            font-weight: 800;
+        }
+
+        /* Surface Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 0.9rem;
+            color: var(--text);
+        }
+
+        /* Form Inputs & Selects */
+        input[type="text"], input[type="number"], input[type="password"],
+        input[type="date"], select, textarea {
+            width: 100%;
+            min-height: 42px;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.65rem;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(30, 86, 229, 0.18);
+        }
+        [data-theme="dark"] input[type="date"] {
+            color-scheme: dark;
+        }
+
+        label.field-label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        /* Action Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            min-height: 40px;
+            padding: 0.45rem 0.85rem;
+            border-radius: 0.65rem;
+            border: 1px solid transparent;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.08s, background 0.15s, opacity 0.15s;
+            white-space: nowrap;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-sm { min-height: 34px; padding: 0.25rem 0.6rem; font-size: 0.74rem; border-radius: 0.5rem; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-dark { background: #0f172a; color: #f8fafc; border-color: #334155; }
+        .btn-outline { background: var(--surface); border-color: var(--border-color); color: var(--text); }
+        .btn-outline:hover { background: var(--surface-2); }
+        .btn-danger { background: #dc2626; color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-warning { background: #d97706; color: #fff; }
+        .btn-success { background: #1E56E5; color: #fff; }
+        .btn-whatsapp { background: #1E56E5; color: #fff; }
+        .btn-whatsapp:hover { background: #1744b8; }
+
+        /* Status Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .badge-neutral { background: var(--surface-2); color: var(--text-muted); border-color: var(--border-subtle); }
+        .badge-success { background: #dbeafe; color: #1E56E5; border-color: #bfdbfe; }
+        .badge-danger { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .badge-warning { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        .badge-info { background: #dbeafe; color: #1744b8; border-color: #bfdbfe; }
+        [data-theme="dark"] .badge-success { background: rgba(30, 86, 229, 0.22); color: #93c5fd; border-color: rgba(30, 86, 229, 0.42); }
+        [data-theme="dark"] .badge-danger { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border-color: rgba(220, 38, 38, 0.35); }
+        [data-theme="dark"] .badge-warning { background: rgba(217, 119, 6, 0.2); color: #fcd34d; border-color: rgba(217, 119, 6, 0.35); }
+        [data-theme="dark"] .badge-info { background: rgba(37, 99, 235, 0.2); color: #93c5fd; border-color: rgba(37, 99, 235, 0.35); }
+
+        /* Responsive Tables */
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table.pos-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        table.pos-table th {
+            text-align: left;
+            padding: 0.55rem 0.6rem;
+            background: var(--surface-2);
+            color: var(--text-soft);
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
+        }
+        table.pos-table td {
+            padding: 0.55rem 0.6rem;
+            border-bottom: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
+
+        /* PIN-Only Login Screen */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(1rem + var(--safe-top)) calc(1rem + var(--safe-right)) calc(1rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+            background: var(--bg);
+            overflow-y: auto;
+        }
+        .pin-dot-row {
+            display: flex;
+            justify-content: center;
+            gap: 0.7rem;
+            padding: 0.45rem 0;
+        }
+        .pin-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            border: 2px solid var(--border-color);
+            background: transparent;
+            transition: background 0.12s, border-color 0.12s;
+        }
+        .pin-dot.filled {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .keypad-btn {
+            min-height: 54px;
+            border-radius: 0.85rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border-subtle);
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text);
+            cursor: pointer;
+            transition: background 0.1s, transform 0.08s;
+        }
+        .keypad-btn:active { background: var(--border-subtle); transform: scale(0.95); }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: calc(0.75rem + var(--safe-top)) calc(0.75rem + var(--safe-right)) calc(0.75rem + var(--safe-bottom)) calc(0.75rem + var(--safe-left));
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 540px;
+            max-height: 90dvh;
+            overflow-y: auto;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1rem;
+            padding: 1.1rem;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+        }
+
+        /* Crisp white receipt card */
+        #receiptPreviewBody {
+            color: #0f172a !important;
+            background: #ffffff !important;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.78rem;
+            line-height: 1.4;
+        }
+
+        /* Toast Notifications */
+        #toastContainer {
+            position: fixed;
+            top: calc(0.75rem + var(--safe-top));
+            right: calc(0.75rem + var(--safe-right));
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            max-width: min(340px, 90vw);
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            padding: 0.65rem 0.9rem;
+            border-radius: 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #fff;
+            background: #0f172a;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+        .toast.success { background: #1E56E5; }
+        .toast.error { background: #dc2626; }
+        .toast.warning { background: #d97706; }
+
+        /* Register Menu Cards */
+        .pos-item-card {
+            background: var(--surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 0.8rem;
+            padding: 0.65rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.3rem;
+            cursor: pointer;
+            text-align: left;
+            transition: border-color 0.12s, transform 0.08s;
+        }
+        .pos-item-card:hover { border-color: var(--accent); }
+        .pos-item-card:active { transform: scale(0.97); }
+        .pos-item-card.unavailable { opacity: 0.45; cursor: not-allowed; }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+
+        /* Print Layout */
+        #printArea { display: none; }
+        @media print {
+            body, html {
+                height: auto !important;
+                overflow: visible !important;
+                background: #fff !important;
+                color: #000 !important;
+            }
+            #loginScreen, #appShell, .modal-backdrop, #toastContainer {
+                display: none !important;
+            }
+            #printArea {
+                display: block !important;
+                width: 100% !important;
+                background: #fff !important;
+                color: #000 !important;
+                padding: 8px !important;
+                font-family: 'Courier New', Courier, monospace;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer"></div>
+
+    <!-- Print Target -->
+    <div id="printArea"></div>
+
+    <!-- ==================== LOGIN SCREEN (PIN ONLY, NO ROLE SELECTOR, NO HINTS) ==================== -->
+    <div id="loginScreen">
+        <div class="card p-6 w-full max-w-sm flex flex-col gap-4" style="background: var(--surface);">
+            <div class="flex items-start justify-between gap-2">
+                <div class="text-left">
+                    <div style="font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; color: var(--text);">Kaha POS Systems</div>
+                    <div style="font-size: 0.78rem; color: var(--text-soft); margin-top: 0.15rem;">Enter your PIN to continue</div>
+                </div>
+                <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-sm theme-toggle-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Dark or Light Mode">🌙 Dark</button>
+            </div>
+
+            <form id="loginForm" onsubmit="event.preventDefault(); submitLoginPin();" class="flex flex-col gap-3">
+                <input
+                    id="loginPinInput"
+                    type="password"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="12"
+                    placeholder="Enter PIN"
+                    aria-label="Enter PIN"
+                    oninput="syncPinDots()"
+                    class="text-center tracking-widest font-extrabold text-lg"
+                >
+                <div id="loginPinDots" class="pin-dot-row" aria-hidden="true">
+                    <span class="pin-dot"></span>
+                    <span class="pin-dot"></span>
+                    <span class="pin-dot"></span>
+                    <span class="pin-dot"></span>
+                </div>
+                <div id="loginError" style="min-height: 18px; font-size: 0.78rem; font-weight: 700; color: var(--danger); text-align: center;"></div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('1')">1</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('2')">2</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('3')">3</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('4')">4</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('5')">5</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('6')">6</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('7')">7</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('8')">8</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('9')">9</button>
+                    <button type="button" class="keypad-btn text-sm" onclick="clearPinInput()">CLR</button>
+                    <button type="button" class="keypad-btn" onclick="pressPinKey('0')">0</button>
+                    <button type="button" class="keypad-btn text-sm" onclick="backspacePin()">⌫</button>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full mt-1" style="min-height: 46px; font-size: 0.92rem;">Unlock</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="appShell">
+        <header id="topHeader">
+            <div class="min-w-0">
+                <div id="headerBizName" style="font-size: 0.98rem; font-weight: 900; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Kaha POS Systems</div>
+                <div id="headerUserInfo" style="font-size: 0.7rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Signed in</div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="toggleTheme()" class="btn btn-sm theme-toggle-btn" style="background: #1e293b; color: #f8fafc; border-color: #334155;" title="Toggle Dark / Light Mode" aria-label="Toggle Dark or Light Mode">🌙 Dark</button>
+                <button type="button" onclick="logout()" class="btn btn-sm" style="background: #1e293b; color: #f8fafc; border-color: #334155;">Lock</button>
+            </div>
+        </header>
+
+        <main id="mainScroll">
+            <!-- ========== VIEW 1: REGISTER / CHECKOUT ========== -->
+            <section id="view-register" class="view-section active">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <!-- Menu Selection Area -->
+                    <div class="lg:col-span-7 flex flex-col gap-2.5">
+                        <div class="card p-2.5 flex flex-col gap-2">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="posSearch" type="text" placeholder="Search items..." oninput="renderRegisterGrid()" class="flex-1">
+                                <select id="posOrderType" style="max-width: 180px;">
+                                    <option value="Dine-in">Dine-in</option>
+                                    <option value="Takeaway">Takeaway</option>
+                                    <option value="Delivery">Delivery</option>
+                                    <option value="Retail">Retail</option>
+                                </select>
+                            </div>
+                            <div id="posCategoryBar" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+                        </div>
+                        <div id="posItemGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <!-- Cart & Order Summary -->
+                    <div class="lg:col-span-5 flex flex-col gap-2.5">
+                        <div class="card p-3 flex flex-col gap-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="font-extrabold text-sm">Current Order</div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" onclick="printActiveUnpaidOrder()" class="btn btn-outline btn-sm">Print UNPAID</button>
+                                    <button type="button" id="posPendingBtn" onclick="openPendingModal()" class="btn btn-outline btn-sm">Pending (<span id="pendingCountBadge">0</span>)</button>
+                                    <button type="button" onclick="clearCart()" class="btn btn-outline btn-sm">Clear</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="field-label" for="posCustomerName">Customer / Table</label>
+                                    <input id="posCustomerName" type="text" placeholder="Optional">
+                                </div>
+                                <div>
+                                    <label class="field-label" for="posDiscount">Discount</label>
+                                    <input id="posDiscount" type="number" min="0" step="0.01" value="0" oninput="renderCart()">
+                                </div>
+                            </div>
+
+                            <div id="cartItemsContainer" class="flex flex-col gap-2" style="max-height: 36dvh; overflow-y: auto;"></div>
+
+                            <div class="pt-2 flex flex-col gap-1 text-sm" style="border-top: 1px dashed var(--border-color);">
+                                <div class="flex justify-between"><span style="color:var(--text-soft);">Subtotal</span><strong id="cartSubtotal">0</strong></div>
+                                <div class="flex justify-between"><span style="color:var(--text-soft);">Discount</span><strong id="cartDiscountDisplay">0</strong></div>
+                                <div class="flex justify-between text-base"><strong>Total</strong><strong id="cartTotal" style="color:var(--accent);">0</strong></div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="posHoldBtn" onclick="holdCurrentOrder()" class="btn btn-warning w-full">Hold / Pending</button>
+                                <button type="button" onclick="openCheckoutModal()" class="btn btn-primary w-full">Pay / Checkout</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW 2: INVENTORY, SUPPLIER PO & WASTAGE ========== -->
+            <section id="view-inventory" class="view-section">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex gap-1.5 flex-wrap">
+                        <button type="button" id="invTabStock" class="btn btn-sm btn-primary inv-sub-btn" onclick="switchInvSub('stock', this)">Stock List</button>
+                        <button type="button" id="invTabPo" class="btn btn-sm btn-outline inv-sub-btn" onclick="switchInvSub('po', this)">Stock In PO</button>
+                        <button type="button" id="invTabWaste" class="btn btn-sm btn-outline inv-sub-btn" onclick="switchInvSub('wastage', this)">Wastage Log</button>
+                    </div>
+                </div>
+
+                <!-- Sub-tab: Stock List & Unit Conversions -->
+                <div id="inv-sub-stock" class="flex flex-col gap-3">
+                    <div id="invFormCard" class="card p-3.5">
+                        <h3 class="font-extrabold text-sm mb-2">Add / Edit Inventory Item (Stock & Usage Units)</h3>
+                        <form onsubmit="event.preventDefault(); saveInventoryItem();" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+                            <input type="hidden" id="invEditId">
+                            <div class="lg:col-span-2">
+                                <label class="field-label">Item Name</label>
+                                <input id="invName" type="text" required placeholder="e.g. Cheese, Coffee Beans, Sugar">
+                            </div>
+                            <div>
+                                <label class="field-label">Stock Unit</label>
+                                <input id="invStockUnit" type="text" required placeholder="Box, Kg, Bag, Carton">
+                            </div>
+                            <div>
+                                <label class="field-label">Usage / Sell Unit</label>
+                                <input id="invUsageUnit" type="text" required placeholder="Pcs, g, ml, Pack">
+                            </div>
+                            <div>
+                                <label class="field-label">Usage per 1 Stock Unit</label>
+                                <input id="invConvFactor" type="number" min="0.0001" step="any" required value="1">
+                            </div>
+                            <div>
+                                <label class="field-label">Low Alert (Usage)</label>
+                                <input id="invLowAlert" type="number" min="0" step="any" value="10">
+                            </div>
+                            <div>
+                                <label class="field-label">Qty (Usage Units)</label>
+                                <input id="invQtyUsage" type="number" min="0" step="any" value="0">
+                            </div>
+                            <div>
+                                <label class="field-label">Unit Cost (Usage)</label>
+                                <input id="invUnitCost" type="number" min="0" step="any" value="0">
+                            </div>
+                            <div class="flex gap-2 sm:col-span-2">
+                                <button type="submit" class="btn btn-primary">Save Item</button>
+                                <button type="button" onclick="resetInvForm()" class="btn btn-outline">Reset</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card p-3">
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Item</th>
+                                        <th>Conversion</th>
+                                        <th>Stock Qty</th>
+                                        <th>Unit Cost</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventoryTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-tab: Multi-Item Supplier PO -->
+                <div id="inv-sub-po" class="hidden flex flex-col gap-3">
+                    <div id="poFormCard" class="card p-3.5">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="font-extrabold text-sm">New Multi-Item Supplier Invoice (Stock In PO)</h3>
+                            <button type="button" onclick="addPoLine()" class="btn btn-outline btn-sm">+ Add Line</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                            <div>
+                                <label class="field-label">Supplier Name</label>
+                                <input id="poSupplier" type="text" placeholder="e.g. Fresh Foods Ltd">
+                            </div>
+                            <div>
+                                <label class="field-label">Invoice / Ref #</label>
+                                <input id="poRef" type="text" placeholder="INV-001">
+                            </div>
+                            <div>
+                                <label class="field-label">Date</label>
+                                <input id="poDate" type="date">
+                            </div>
+                        </div>
+                        <div id="poLinesContainer" class="flex flex-col gap-2 mb-3"></div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2" style="border-top: 1px dashed var(--border-color);">
+                            <div class="font-extrabold text-sm">PO Total: <span id="poTotalDisplay" style="color:var(--accent);">0</span></div>
+                            <button type="button" onclick="submitPo()" class="btn btn-primary">Receive Stock In PO</button>
+                        </div>
+                    </div>
+
+                    <div class="card p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="font-extrabold text-sm">Purchase Order History</h3>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <input id="poFilterFrom" type="date" style="width:auto;" onchange="renderPoHistory()">
+                                <input id="poFilterTo" type="date" style="width:auto;" onchange="renderPoHistory()">
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Supplier / Ref</th>
+                                        <th>Items</th>
+                                        <th>Total Cost</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="poHistoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-tab: Wastage Log -->
+                <div id="inv-sub-wastage" class="hidden flex flex-col gap-3">
+                    <div id="wastageFormCard" class="card p-3.5">
+                        <h3 class="font-extrabold text-sm mb-2">Log Wastage / Spoilage</h3>
+                        <form onsubmit="event.preventDefault(); submitWastage();" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
+                            <div class="lg:col-span-2">
+                                <label class="field-label">Inventory Item</label>
+                                <select id="wasteInvId" required></select>
+                            </div>
+                            <div>
+                                <label class="field-label">Qty (Usage Units)</label>
+                                <input id="wasteQty" type="number" min="0.01" step="any" required>
+                            </div>
+                            <div>
+                                <label class="field-label">Date</label>
+                                <input id="wasteDate" type="date" required>
+                            </div>
+                            <div>
+                                <label class="field-label">Reason</label>
+                                <input id="wasteReason" type="text" placeholder="Expired, spilled, damaged...">
+                            </div>
+                            <button type="submit" class="btn btn-danger">Log Wastage</button>
+                        </form>
+                    </div>
+
+                    <div class="card p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="font-extrabold text-sm">Wastage History</h3>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <input id="wasteFilterFrom" type="date" style="width:auto;" onchange="renderWastageHistory()">
+                                <input id="wasteFilterTo" type="date" style="width:auto;" onchange="renderWastageHistory()">
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Item</th>
+                                        <th>Qty</th>
+                                        <th>Loss Value</th>
+                                        <th>Reason</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="wastageHistoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW 3: SELL CATEGORIES, MENU ITEMS & MODIFIERS ========== -->
+            <section id="view-menu" class="view-section">
+                <div class="flex flex-col gap-3">
+                    <!-- Sell Categories CRUD -->
+                    <div id="categoriesCard" class="card p-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div>
+                                <h3 class="font-extrabold text-sm">Sell Categories</h3>
+                                <div class="text-xs" style="color:var(--text-soft);">Add, edit, rename across items/modifiers/POS filter, or remove categories</div>
+                            </div>
+                        </div>
+                        <form id="categoryForm" onsubmit="event.preventDefault(); saveCategory();" class="flex flex-wrap gap-2 items-end mb-2.5">
+                            <input type="hidden" id="catEditOriginal">
+                            <div class="flex-1 min-w-[180px]">
+                                <label class="field-label" for="catNameInput">Category Name</label>
+                                <input id="catNameInput" type="text" required placeholder="e.g. Food, Coffee, Drinks, Retail">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Category</button>
+                            <button type="button" onclick="resetCategoryForm()" class="btn btn-outline">Reset</button>
+                        </form>
+                        <div id="categoriesListWrap" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Menu Items Form -->
+                    <div id="menuFormCard" class="card p-3.5">
+                        <h3 class="font-extrabold text-sm mb-2">Add / Edit Menu Item</h3>
+                        <form onsubmit="event.preventDefault(); saveMenuItem();" class="flex flex-col gap-2.5">
+                            <input type="hidden" id="menuEditId">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                                <div>
+                                    <label class="field-label">Item Name</label>
+                                    <input id="menuName" type="text" required placeholder="e.g. Cheese Burger">
+                                </div>
+                                <div>
+                                    <label class="field-label">Category</label>
+                                    <select id="menuCategory" required></select>
+                                </div>
+                                <div>
+                                    <label class="field-label">Selling Price</label>
+                                    <input id="menuPrice" type="number" min="0" step="any" required>
+                                </div>
+                                <div>
+                                    <label class="field-label">Available</label>
+                                    <select id="menuAvailable">
+                                        <option value="true">Available</option>
+                                        <option value="false">Unavailable</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="p-2.5 rounded-lg" style="background: var(--surface-2); border: 1px solid var(--border-subtle);">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="font-bold text-xs uppercase" style="color:var(--text-muted);">Recipe / Direct Inventory Link (BOM)</span>
+                                    <button type="button" onclick="addRecipeRow()" class="btn btn-outline btn-sm">+ Add Ingredient</button>
+                                </div>
+                                <div id="recipeRowsContainer" class="flex flex-col gap-1.5"></div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button type="submit" class="btn btn-primary">Save Menu Item</button>
+                                <button type="button" onclick="resetMenuForm()" class="btn btn-outline">Reset</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Menu Catalog Table -->
+                    <div class="card p-3">
+                        <h3 class="font-extrabold text-sm mb-2">Menu Catalog</h3>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Recipe / Stock Link</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="menuCatalogBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Modifiers / Add-ons (Free & Paid, Linked to Inventory) -->
+                    <div id="modifiersCard" class="card p-3.5">
+                        <h3 class="font-extrabold text-sm mb-2">Modifiers / Add-ons (Free & Paid, Linked to Inventory)</h3>
+                        <form id="modifierForm" onsubmit="event.preventDefault(); saveModifier();" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end mb-3">
+                            <input type="hidden" id="modEditId">
+                            <div class="lg:col-span-2">
+                                <label class="field-label">Modifier Name</label>
+                                <input id="modName" type="text" required placeholder="e.g. Extra Cheese">
+                            </div>
+                            <div>
+                                <label class="field-label">Price (0 = FREE)</label>
+                                <input id="modPrice" type="number" min="0" step="any" value="0" required>
+                            </div>
+                            <div>
+                                <label class="field-label">Category (ALL or name)</label>
+                                <select id="modCategory" required></select>
+                            </div>
+                            <div>
+                                <label class="field-label">Inventory Link (Optional)</label>
+                                <select id="modInvId"></select>
+                            </div>
+                            <div>
+                                <label class="field-label">Usage Qty / Item</label>
+                                <input id="modInvQty" type="number" min="0" step="any" value="0">
+                            </div>
+                            <div class="flex gap-2 sm:col-span-2">
+                                <button type="submit" class="btn btn-primary">Save Modifier</button>
+                                <button type="button" onclick="resetModForm()" class="btn btn-outline">Reset</button>
+                            </div>
+                        </form>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Modifier</th>
+                                        <th>Price</th>
+                                        <th>Category</th>
+                                        <th>Inventory Link</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modifiersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW 4: SALES & REPORTS ========== -->
+            <section id="view-reports" class="view-section">
+                <div class="flex flex-col gap-3">
+                    <div class="card p-3 flex flex-wrap items-end justify-between gap-2">
+                        <div class="flex flex-wrap items-end gap-2">
+                            <div>
+                                <label class="field-label">From Date</label>
+                                <input id="repDateFrom" type="date" onchange="renderReports()">
+                            </div>
+                            <div>
+                                <label class="field-label">To Date</label>
+                                <input id="repDateTo" type="date" onchange="renderReports()">
+                            </div>
+                            <button type="button" onclick="setReportPreset('today')" class="btn btn-outline btn-sm">Today</button>
+                            <button type="button" onclick="setReportPreset('month')" class="btn btn-outline btn-sm">This Month</button>
+                            <button type="button" onclick="setReportPreset('all')" class="btn btn-outline btn-sm">All Time</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="printSalesReport()" class="btn btn-dark btn-sm">Print Report</button>
+                            <button type="button" onclick="exportSalesCsv()" class="btn btn-primary btn-sm">Export CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div class="card p-3">
+                            <div class="text-xs font-bold" style="color:var(--text-soft);">Gross Sales</div>
+                            <div id="kpiGross" class="text-lg font-black mt-0.5">0</div>
+                        </div>
+                        <div class="card p-3">
+                            <div class="text-xs font-bold" style="color:var(--text-soft);">Total Refunds</div>
+                            <div id="kpiRefunds" class="text-lg font-black mt-0.5" style="color:var(--danger);">0</div>
+                        </div>
+                        <div class="card p-3">
+                            <div class="text-xs font-bold" style="color:var(--text-soft);">Net Sales</div>
+                            <div id="kpiNet" class="text-lg font-black mt-0.5" style="color:var(--accent);">0</div>
+                        </div>
+                        <div class="card p-3">
+                            <div class="text-xs font-bold" style="color:var(--text-soft);">Orders</div>
+                            <div id="kpiOrders" class="text-lg font-black mt-0.5">0</div>
+                        </div>
+                    </div>
+
+                    <div class="card p-3">
+                        <h3 class="font-extrabold text-sm mb-2">Net Sales by Payment Mode</h3>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Payment Mode</th>
+                                        <th>Collected</th>
+                                        <th>Refunded</th>
+                                        <th>Net Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repModeBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card p-3">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="font-extrabold text-sm">Sales by Menu Category</h3>
+                            <select id="catSortSelect" style="width:auto;" onchange="renderReports()">
+                                <option value="revenue_desc">Revenue (High → Low)</option>
+                                <option value="revenue_asc">Revenue (Low → High)</option>
+                                <option value="qty_desc">Qty Sold (High → Low)</option>
+                                <option value="name_asc">Name (A → Z)</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th>Qty Sold</th>
+                                        <th>Gross Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repCategoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card p-3">
+                        <h3 class="font-extrabold text-sm mb-2">Sales History</h3>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Receipt #</th>
+                                        <th>Date / Time</th>
+                                        <th>Server</th>
+                                        <th>Total</th>
+                                        <th>Refunded</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesHistoryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== VIEW 5: SETTINGS, HARDWARE & ROLES ========== -->
+            <section id="view-settings" class="view-section">
+                <div class="flex flex-col gap-3 max-w-4xl mx-auto">
+                    <!-- Support & Assistance (All Users) -->
+                    <div class="card p-3.5 flex flex-col gap-2.5" style="border-color: #bfdbfe; background: rgba(30, 86, 229, 0.08);">
+                        <div>
+                            <h2 style="margin:0; font-size:0.98rem; font-weight:900; color:#1E56E5;">Support & Assistance</h2>
+                            <div style="font-size:0.74rem; color:var(--text-muted);">Accessible to all users • Direct WhatsApp support: <strong>+256 756 846 323</strong></div>
+                        </div>
+                        <button type="button" onclick="openWhatsAppSupport()" class="btn btn-whatsapp w-full">
+                            Chat on WhatsApp (+256 756 846 323)
+                        </button>
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <div class="card p-3.5 flex items-center justify-between gap-3">
+                        <div>
+                            <h2 style="margin:0; font-size:0.98rem; font-weight:900;">Appearance</h2>
+                            <div id="settingsThemeLabel" style="font-size:0.74rem; color:var(--text-soft);">Current mode: Light</div>
+                        </div>
+                        <button type="button" onclick="toggleTheme()" class="btn btn-outline btn-sm theme-toggle-btn">🌙 Dark</button>
+                    </div>
+
+                    <!-- Business Details -->
+                    <div id="bizSettingsCard" class="card p-3.5 flex flex-col gap-2.5">
+                        <h2 class="font-black text-sm">Business Details</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="field-label">Business Name</label>
+                                <input id="setBizName" type="text">
+                            </div>
+                            <div>
+                                <label class="field-label">Currency Symbol</label>
+                                <input id="setCurrency" type="text" placeholder="UGX, USD, KES">
+                            </div>
+                            <div>
+                                <label class="field-label">Phone</label>
+                                <input id="setBizPhone" type="text">
+                            </div>
+                            <div>
+                                <label class="field-label">Address</label>
+                                <input id="setBizAddress" type="text">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">Receipt Footer Message</label>
+                            <input id="setReceiptFooter" type="text">
+                        </div>
+                        <div>
+                            <button type="button" onclick="saveBusinessSettings()" class="btn btn-primary">Save Business Details</button>
+                        </div>
+                    </div>
+
+                    <!-- Hardware Bridge: Bluetooth / Ethernet Printer & Cash Drawer -->
+                    <div id="hwSettingsCard" class="card p-3.5 flex flex-col gap-2.5">
+                        <h2 class="font-black text-sm">Printer & Cash Drawer Settings</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="field-label">Connection Type</label>
+                                <select id="hwType">
+                                    <option value="browser">Browser Print (window.print)</option>
+                                    <option value="bluetooth">Bluetooth Thermal</option>
+                                    <option value="ethernet">Ethernet / LAN (TCP)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-label">Printer IP / Device Name</label>
+                                <input id="hwTarget" type="text" placeholder="192.168.1.100 or BT-POS">
+                            </div>
+                            <div>
+                                <label class="field-label">Cash Drawer</label>
+                                <select id="hwDrawer">
+                                    <option value="false">Disabled</option>
+                                    <option value="true">Enabled (Auto-kick on Cash)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="saveHardwareSettings()" class="btn btn-primary">Save Hardware Settings</button>
+                            <button type="button" onclick="testHardwareBridge()" class="btn btn-outline">Test Bridge / Kick Drawer</button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Roles & Granular Permissions -->
+                    <div id="ownerRolesCard" class="card p-3.5 flex flex-col gap-2.5">
+                        <h2 class="font-black text-sm">Custom Roles & Permissions (Owner)</h2>
+                        <form onsubmit="event.preventDefault(); saveRole();" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                            <input type="hidden" id="roleEditId">
+                            <div>
+                                <label class="field-label">Role Name</label>
+                                <input id="roleName" type="text" required placeholder="e.g. Supervisor">
+                            </div>
+                            <div>
+                                <label class="field-label">Unique PIN</label>
+                                <input id="rolePin" type="text" inputmode="numeric" required placeholder="e.g. 2030">
+                            </div>
+                            <div class="sm:col-span-3 flex flex-wrap gap-3 text-xs font-semibold pt-1">
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permRegister" checked> POS Checkout</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permPending" checked> Pending Orders</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permMenu"> Menu Items</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permCategories"> Sell Categories</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permInventory"> Inventory & PO</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permWastage"> Wastage Log</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permReports"> Sales Reports</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permRefunds"> Refunds (Owner PIN)</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permRoles"> Custom Roles</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="permSettings"> Printer & Settings</label>
+                            </div>
+                            <div class="flex gap-2 sm:col-span-2">
+                                <button type="submit" class="btn btn-primary">Save Role</button>
+                                <button type="button" onclick="resetRoleForm()" class="btn btn-outline">Reset</button>
+                            </div>
+                        </form>
+                        <div class="table-wrap">
+                            <table class="pos-table">
+                                <thead>
+                                    <tr>
+                                        <th>Role</th>
+                                        <th>PIN</th>
+                                        <th>Permissions</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rolesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Owner-Only Sample Data & Reset -->
+                    <div id="ownerDangerCard" class="card p-3.5 flex flex-col gap-2.5" style="border-color: #fecaca;">
+                        <h2 class="font-black text-sm" style="color:var(--danger);">Data Management (Owner Only)</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="requestOwnerAction('load_sample')" class="btn btn-warning">Load Sample Data</button>
+                            <button type="button" onclick="requestOwnerAction('reset_data')" class="btn btn-danger">Reset All Data</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <nav id="bottomNav" aria-label="Main Navigation">
+            <button type="button" class="nav-btn active" data-view="register" onclick="switchView('register')">
+                <span>🛒</span><span>Register</span>
+            </button>
+            <button type="button" class="nav-btn" data-view="inventory" onclick="switchView('inventory')">
+                <span>📦</span><span>Inventory</span>
+            </button>
+            <button type="button" class="nav-btn" data-view="menu" onclick="switchView('menu')">
+                <span>🍽️</span><span>Menu</span>
+            </button>
+            <button type="button" class="nav-btn" data-view="reports" onclick="switchView('reports')">
+                <span>📊</span><span>Reports</span>
+            </button>
+            <button type="button" class="nav-btn" data-view="settings" onclick="switchView('settings')">
+                <span>⚙️</span><span>Settings</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL: ITEM MODIFIERS & NOTES ==================== -->
+    <div id="modModal" class="modal-backdrop">
+        <div class="modal-card flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+                <h3 id="modModalTitle" class="font-black text-base">Customize Item</h3>
+                <button type="button" onclick="closeModal('modModal')" class="btn btn-outline btn-sm">✕</button>
+            </div>
+            <div>
+                <div class="field-label mb-1">Modifiers / Add-ons</div>
+                <div id="modModalList" class="flex flex-col gap-1.5"></div>
+            </div>
+            <div>
+                <label class="field-label" for="modModalNote">Item Note (e.g. No onions, Well done, Less ice)</label>
+                <textarea id="modModalNote" rows="2" placeholder="Special kitchen or packing instructions..."></textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('modModal')" class="btn btn-outline">Cancel</button>
+                <button type="button" onclick="saveCartItemCustomization()" class="btn btn-primary">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CHECKOUT & OWNER TOTAL OVERRIDE ==================== -->
+    <div id="checkoutModal" class="modal-backdrop">
+        <div class="modal-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base">Checkout Payment</h3>
+                <button type="button" onclick="closeModal('checkoutModal')" class="btn btn-outline btn-sm">✕</button>
+            </div>
+            <div class="p-2.5 rounded-lg text-center" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                <div class="text-xs font-bold" style="color:var(--text-soft);">Amount Due</div>
+                <div id="chkTotalDue" class="text-2xl font-black" style="color:var(--accent);">0</div>
+                <div id="chkOwnerOverrideBox" class="mt-2 pt-2 text-left hidden" style="border-top:1px dashed var(--border-color);">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="field-label mb-0" for="chkFinalTotalInput">Owner Final Total Override</label>
+                        <button type="button" onclick="resetCheckoutOverride()" class="btn btn-outline btn-sm">Reset</button>
+                    </div>
+                    <input id="chkFinalTotalInput" type="number" min="0" step="any" oninput="onOwnerFinalTotalInput()" class="font-extrabold">
+                    <div id="chkDeductedDiscountNote" class="text-xs font-bold mt-1" style="color:var(--warning);">Deducted as Discount: UGX 0</div>
+                </div>
+                <div id="chkNonOwnerNote" class="mt-1.5 text-xs hidden" style="color:var(--text-soft);">
+                    Final total editing is restricted to Owner.
+                    <button type="button" onclick="authorizeCheckoutAsOwner()" class="underline font-bold ml-1" style="color:var(--accent);">Verify Owner PIN</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                    <label class="field-label">Cash</label>
+                    <input id="payCash" type="number" min="0" step="any" value="0" oninput="onSplitLegInput('cash')" class="font-bold">
+                </div>
+                <div>
+                    <label class="field-label">Mobile Money</label>
+                    <input id="payMobile" type="number" min="0" step="any" value="0" oninput="onSplitLegInput('mobile')" class="font-bold">
+                </div>
+                <div>
+                    <label class="field-label">Card</label>
+                    <input id="payCard" type="number" min="0" step="any" value="0" oninput="onSplitLegInput('card')" class="font-bold">
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 p-2 rounded-lg" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <label class="flex items-center gap-1 cursor-pointer">
+                        <input id="chkAutoBalanceSplit" type="checkbox" checked onchange="onAutoBalanceToggle()">
+                        <span>Auto-Balance Split</span>
+                    </label>
+                    <span style="color:var(--text-soft);">→ Target:</span>
+                    <select id="chkAutoBalanceTarget" style="width:auto; min-height:32px; padding:0.2rem 0.45rem; font-size:0.75rem;" onchange="rebalanceSplitFromPrimary('cash')">
+                        <option value="mobile">Mobile Money</option>
+                        <option value="card">Card</option>
+                        <option value="cash">Cash</option>
+                    </select>
+                </div>
+                <button type="button" onclick="autoBalanceRemainderNow()" class="btn btn-outline btn-sm">Auto-Balance Now</button>
+            </div>
+            <div id="chkSplitSummaryLine" class="text-xs font-semibold flex flex-wrap justify-between gap-2 px-1" style="color:var(--text-soft);">
+                <span>Cash: 0</span>
+                <span>Mobile Money: 0</span>
+                <span>Card: 0</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="fillExactPay('cash')" class="btn btn-outline btn-sm">Exact Cash</button>
+                <button type="button" onclick="fillExactPay('mobile')" class="btn btn-outline btn-sm">Exact Mobile Money</button>
+                <button type="button" onclick="fillExactPay('card')" class="btn btn-outline btn-sm">Exact Card</button>
+                <button type="button" onclick="prepareCashPlusMobileSplit()" class="btn btn-outline btn-sm">Split: Cash + Mobile Money</button>
+            </div>
+            <div class="flex justify-between text-sm font-bold pt-1">
+                <span>Paid: <span id="chkPaidDisplay">0</span></span>
+                <span id="chkBalanceLabel">Remaining: 0</span>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('checkoutModal')" class="btn btn-outline">Cancel</button>
+                <button type="button" onclick="completeSale()" class="btn btn-primary">Complete Sale</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PENDING ORDERS ==================== -->
+    <div id="pendingModal" class="modal-backdrop">
+        <div class="modal-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base">Pending / Unpaid Orders</h3>
+                <button type="button" onclick="closeModal('pendingModal')" class="btn btn-outline btn-sm">✕</button>
+            </div>
+            <div id="pendingOrdersList" class="flex flex-col gap-2"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: RECEIPT PREVIEW ==================== -->
+    <div id="receiptModal" class="modal-backdrop">
+        <div class="modal-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base">Receipt Preview</h3>
+                <button type="button" onclick="closeModal('receiptModal')" class="btn btn-outline btn-sm">✕</button>
+            </div>
+            <div id="receiptPreviewBody" class="p-3 rounded-lg border border-slate-300"></div>
+            <div id="receiptActionButtons" class="flex flex-wrap justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: REFUND WITH PAYMENT MODE ==================== -->
+    <div id="refundModal" class="modal-backdrop">
+        <div class="modal-card flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base">Issue Refund</h3>
+                <button type="button" onclick="closeModal('refundModal')" class="btn btn-outline btn-sm">✕</button>
+            </div>
+            <div id="refundSaleInfo" class="text-xs font-semibold" style="color:var(--text-muted);"></div>
+            <div id="refundOrigMethodsBanner" class="p-2 rounded-lg text-xs font-bold" style="background:var(--surface-2); border:1px solid var(--border-subtle);"></div>
+            <div>
+                <label class="field-label">Select Refund Payout Method (Any Method Allowed)</label>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="refQuickCashBtn" onclick="selectRefundMethod('cash')" class="btn btn-outline btn-sm">Refund via Cash</button>
+                    <button type="button" id="refQuickMobileBtn" onclick="selectRefundMethod('mobile_money')" class="btn btn-outline btn-sm">Refund via Mobile Money</button>
+                    <button type="button" id="refQuickCardBtn" onclick="selectRefundMethod('card')" class="btn btn-outline btn-sm">Refund via Card</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                    <label class="field-label">Refund Cash (Rem. Sale <span id="refMaxCash">0</span>)</label>
+                    <input id="refCash" type="number" min="0" step="any" value="0" oninput="syncRefundMethodSelection()">
+                </div>
+                <div>
+                    <label class="field-label">Refund Mobile (Rem. Sale <span id="refMaxMobile">0</span>)</label>
+                    <input id="refMobile" type="number" min="0" step="any" value="0" oninput="syncRefundMethodSelection()">
+                </div>
+                <div>
+                    <label class="field-label">Refund Card (Rem. Sale <span id="refMaxCard">0</span>)</label>
+                    <input id="refCard" type="number" min="0" step="any" value="0" oninput="syncRefundMethodSelection()">
+                </div>
+            </div>
+            <div id="refundCrossMethodNotice" class="text-xs font-bold hidden" style="color:var(--warning);"></div>
+            <label class="flex items-center gap-2 text-xs font-bold">
+                <input id="refRestoreStock" type="checkbox" checked> Restore linked inventory & modifier stock
+            </label>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('refundModal')" class="btn btn-outline">Cancel</button>
+                <button type="button" onclick="confirmRefund()" class="btn btn-danger">Confirm Refund</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: OWNER PIN VERIFICATION ==================== -->
+    <div id="ownerPinModal" class="modal-backdrop">
+        <div class="modal-card max-w-xs flex flex-col gap-3">
+            <h3 class="font-black text-base">Owner PIN Required</h3>
+            <div id="ownerPinReason" class="text-xs" style="color:var(--text-soft);">Enter the Owner PIN to authorize this action.</div>
+            <input id="ownerPinInput" type="password" inputmode="numeric" placeholder="Owner PIN" class="text-center font-bold tracking-widest">
+            <div id="ownerPinError" class="text-xs font-bold text-center" style="color:var(--danger); min-height:16px;"></div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('ownerPinModal')" class="btn btn-outline">Cancel</button>
+                <button type="button" onclick="verifyOwnerPinModal()" class="btn btn-primary">Verify</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STORAGE KEYS & RUNTIME STATE ====================
+        const STORAGE_KEY = 'kaha_pos_systems_v1';
+        const THEME_KEY = 'kaha_pos_theme';
+        const WHATSAPP_NUMBER = '256756846323';
+
+        let state = null;
+        let currentUser = null;
+        let activeCategory = 'ALL';
+        let cart = [];
+        let editingCartIdx = null;
+        let activeReceiptCtx = null; // { sale, status: 'PAID' | 'UNPAID' }
+        let activeRefundSaleId = null;
+        let pendingOwnerCallback = null;
+        let poDraftLines = [];
+        let recipeDraftRows = [];
+        let checkoutBaseTotal = 0;
+        let checkoutFinalTotal = 0;
+        let checkoutOwnerUnlocked = false;
+        let lastEditedSplitMode = 'mobile';
+
+        function uid(prefix = 'id') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+        function todayISO() {
+            return new Date().toISOString().slice(0, 10);
+        }
+        function fmtMoney(n) {
+            const sym = state?.settings?.currency || 'UGX';
+            const val = Number(n || 0);
+            return `${sym} ${val.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+        }
+        function formatUgxAmount(amount) {
+            return `UGX ${Math.max(0, Number(amount || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+        }
+        function isCurrentUserOwner() {
+            return Boolean(currentUser && (currentUser.id === 'role_owner' || String(currentUser.name || '').toLowerCase() === 'owner'));
+        }
+        function toast(msg, type = 'info') {
+            const wrap = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = msg;
+            wrap.appendChild(el);
+            setTimeout(() => { el.remove(); }, 3200);
+        }
+        function openModal(id) { document.getElementById(id).classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+        // ==================== ROLES, PERMISSIONS & SEED DATA ====================
+        function normalizeRolePerms(perms = {}, isOwner = false) {
+            return {
+                register: isOwner ? true : Boolean(perms.register),
+                pending: isOwner ? true : (perms.pending !== undefined ? Boolean(perms.pending) : Boolean(perms.register)),
+                menu: isOwner ? true : Boolean(perms.menu),
+                categories: isOwner ? true : (perms.categories !== undefined ? Boolean(perms.categories) : Boolean(perms.menu)),
+                inventory: isOwner ? true : Boolean(perms.inventory),
+                wastage: isOwner ? true : (perms.wastage !== undefined ? Boolean(perms.wastage) : Boolean(perms.inventory)),
+                reports: isOwner ? true : Boolean(perms.reports),
+                refunds: isOwner ? true : Boolean(perms.refunds),
+                roles: isOwner ? true : Boolean(perms.roles),
+                settings: isOwner ? true : Boolean(perms.settings)
+            };
+        }
+
+        function getDefaultRoles() {
+            return [
+                { id: 'role_owner', name: 'Owner', pin: '1010', builtIn: true, perms: normalizeRolePerms({}, true) },
+                { id: 'role_manager', name: 'Manager', pin: '1015', builtIn: true, perms: normalizeRolePerms({ register: true, pending: true, menu: true, categories: true, inventory: true, wastage: true, reports: true, refunds: true, roles: false, settings: true }, false) },
+                { id: 'role_cashier', name: 'Cashier', pin: '1020', builtIn: true, perms: normalizeRolePerms({ register: true, pending: true, menu: false, categories: false, inventory: false, wastage: false, reports: false, refunds: false, roles: false, settings: false }, false) },
+                { id: 'role_employee', name: 'Employee', pin: '1025', builtIn: true, perms: normalizeRolePerms({ register: true, pending: true, menu: false, categories: false, inventory: false, wastage: true, reports: false, refunds: false, roles: false, settings: false }, false) }
+            ];
+        }
+
+        function createEmptyState() {
+            return {
+                settings: {
+                    bizName: 'Kaha POS Systems',
+                    currency: 'UGX',
+                    phone: '+256 756 846 323',
+                    address: 'Kampala, Uganda',
+                    receiptFooter: 'Thank you for your business!',
+                    hwType: 'browser',
+                    hwTarget: '',
+                    hwDrawer: false
+                },
+                categories: ['Food', 'Coffee', 'Drinks', 'Retail'],
+                roles: getDefaultRoles(),
+                inventory: [],
+                menu: [],
+                modifiers: [],
+                pos: [],
+                wastage: [],
+                sales: [],
+                pendingOrders: []
+            };
+        }
+
+        function getSampleState() {
+            const base = createEmptyState();
+            base.categories = ['Food', 'Coffee', 'Drinks', 'Retail'];
+            base.inventory = [
+                { id: 'inv_cheese', name: 'Cheddar Cheese', stockUnit: 'Box', usageUnit: 'Pcs', convFactor: 50, lowAlert: 15, qtyUsage: 120, unitCost: 800 },
+                { id: 'inv_beans', name: 'Arabica Coffee Beans', stockUnit: 'Kg', usageUnit: 'g', convFactor: 1000, lowAlert: 300, qtyUsage: 2500, unitCost: 45 },
+                { id: 'inv_bun', name: 'Burger Buns', stockUnit: 'Pack', usageUnit: 'Pcs', convFactor: 12, lowAlert: 10, qtyUsage: 48, unitCost: 1500 },
+                { id: 'inv_water', name: 'Mineral Water', stockUnit: 'Carton', usageUnit: 'Bottle', convFactor: 24, lowAlert: 12, qtyUsage: 72, unitCost: 1000 }
+            ];
+            base.menu = [
+                { id: 'menu_burger', name: 'Classic Burger', category: 'Food', price: 18000, available: true, recipe: [{ invId: 'inv_bun', qty: 1 }] },
+                { id: 'menu_latte', name: 'Cafe Latte', category: 'Coffee', price: 12000, available: true, recipe: [{ invId: 'inv_beans', qty: 18 }] },
+                { id: 'menu_water', name: 'Bottled Water', category: 'Drinks', price: 2000, available: true, recipe: [{ invId: 'inv_water', qty: 1 }] }
+            ];
+            base.modifiers = [
+                { id: 'mod_cheese', name: 'Extra Cheese', price: 3000, category: 'Food', invId: 'inv_cheese', invQty: 1, available: true },
+                { id: 'mod_shot', name: 'Extra Espresso Shot', price: 4000, category: 'Coffee', invId: 'inv_beans', invQty: 18, available: true },
+                { id: 'mod_noice', name: 'No Ice', price: 0, category: 'ALL', invId: '', invQty: 0, available: true }
+            ];
+            return base;
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getSampleState();
+                const parsed = JSON.parse(raw);
+                const merged = Object.assign(createEmptyState(), parsed);
+                merged.roles = (Array.isArray(merged.roles) && merged.roles.length ? merged.roles : getDefaultRoles()).map(r => {
+                    const isOwner = r.id === 'role_owner' || String(r.name || '').toLowerCase() === 'owner';
+                    return Object.assign({}, r, { perms: normalizeRolePerms(r.perms || {}, isOwner) });
+                });
+                const derivedCats = new Set(Array.isArray(merged.categories) ? merged.categories : []);
+                (merged.menu || []).forEach(m => { if (m.category) derivedCats.add(m.category); });
+                (merged.modifiers || []).forEach(mod => { if (mod.category && mod.category.toUpperCase() !== 'ALL') derivedCats.add(mod.category); });
+                merged.categories = Array.from(derivedCats);
+                return merged;
+            } catch (e) {
+                return getSampleState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                toast('Storage quota exceeded or unavailable', 'error');
+            }
+        }
+
+        function hasPerm(permKey) {
+            if (!currentUser) return false;
+            if (isCurrentUserOwner()) return true;
+            return Boolean(currentUser.perms?.[permKey]);
+        }
+
+        // ==================== THEME TOGGLE ====================
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+            else document.documentElement.removeAttribute('data-theme');
+            document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+                btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+            });
+            const lbl = document.getElementById('settingsThemeLabel');
+            if (lbl) lbl.textContent = `Current mode: ${isDark ? 'Dark' : 'Light'}`;
+            try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+        }
+        function toggleTheme() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            applyTheme(isDark ? 'light' : 'dark');
+        }
+
+        // ==================== PIN-ONLY AUTO-ROLE LOGIN ====================
+        function syncPinDots() {
+            const val = document.getElementById('loginPinInput').value;
+            const dots = document.querySelectorAll('#loginPinDots .pin-dot');
+            dots.forEach((d, idx) => d.classList.toggle('filled', idx < val.length));
+        }
+        function pressPinKey(k) {
+            const input = document.getElementById('loginPinInput');
+            if (input.value.length < 12) {
+                input.value += k;
+                syncPinDots();
+            }
+            document.getElementById('loginError').textContent = '';
+        }
+        function backspacePin() {
+            const input = document.getElementById('loginPinInput');
+            input.value = input.value.slice(0, -1);
+            syncPinDots();
+        }
+        function clearPinInput() {
+            document.getElementById('loginPinInput').value = '';
+            document.getElementById('loginError').textContent = '';
+            syncPinDots();
+        }
+        function submitLoginPin() {
+            const pin = document.getElementById('loginPinInput').value.trim();
+            if (!pin) {
+                document.getElementById('loginError').textContent = 'Please enter your PIN';
+                return;
+            }
+            const role = state.roles.find(r => r.pin === pin);
+            if (!role) {
+                document.getElementById('loginError').textContent = 'Invalid PIN';
+                clearPinInput();
+                return;
+            }
+            currentUser = role;
+            clearPinInput();
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appShell').style.display = 'flex';
+            applyUserPermissions();
+            const firstView = hasPerm('register') ? 'register'
+                : (hasPerm('inventory') || hasPerm('wastage')) ? 'inventory'
+                : (hasPerm('menu') || hasPerm('categories')) ? 'menu'
+                : hasPerm('reports') ? 'reports' : 'settings';
+            switchView(firstView);
+            renderAll();
+            toast(`Signed in as ${role.name}`, 'success');
+        }
+        function logout() {
+            currentUser = null;
+            document.getElementById('appShell').style.display = 'none';
+            document.getElementById('loginScreen').style.display = 'flex';
+        }
+
+        function applyUserPermissions() {
+            document.getElementById('headerBizName').textContent = state.settings.bizName || 'Kaha POS Systems';
+            document.getElementById('headerUserInfo').textContent = currentUser ? `Role: ${currentUser.name}` : '';
+            document.querySelectorAll('#bottomNav .nav-btn').forEach(btn => {
+                const v = btn.dataset.view;
+                let allowed = true;
+                if (v === 'register') allowed = hasPerm('register');
+                else if (v === 'inventory') allowed = hasPerm('inventory') || hasPerm('wastage');
+                else if (v === 'menu') allowed = hasPerm('menu') || hasPerm('categories');
+                else if (v === 'reports') allowed = hasPerm('reports');
+                else if (v === 'settings') allowed = true;
+                btn.style.display = allowed ? 'flex' : 'none';
+            });
+
+            const pendingBtn = document.getElementById('posPendingBtn');
+            if (pendingBtn) pendingBtn.style.display = hasPerm('pending') ? 'inline-flex' : 'none';
+            const holdBtn = document.getElementById('posHoldBtn');
+            if (holdBtn) holdBtn.style.display = hasPerm('pending') ? 'inline-flex' : 'none';
+
+            const canInv = hasPerm('inventory');
+            const canWaste = hasPerm('wastage');
+            const stockTab = document.getElementById('invTabStock');
+            const poTab = document.getElementById('invTabPo');
+            const wasteTab = document.getElementById('invTabWaste');
+            if (stockTab) stockTab.style.display = canInv ? 'inline-flex' : 'none';
+            if (poTab) poTab.style.display = canInv ? 'inline-flex' : 'none';
+            if (wasteTab) wasteTab.style.display = canWaste ? 'inline-flex' : 'none';
+            document.getElementById('invFormCard').style.display = canInv ? 'block' : 'none';
+            document.getElementById('poFormCard').style.display = canInv ? 'block' : 'none';
+            document.getElementById('wastageFormCard').style.display = canWaste ? 'block' : 'none';
+
+            if (!canInv && canWaste) {
+                switchInvSub('wastage', wasteTab);
+            } else if (canInv && document.getElementById('inv-sub-stock').classList.contains('hidden') && document.getElementById('inv-sub-po').classList.contains('hidden')) {
+                switchInvSub('stock', stockTab);
+            }
+
+            const canMenu = hasPerm('menu');
+            const canCats = hasPerm('categories');
+            document.getElementById('categoriesCard').style.display = canCats ? 'block' : 'none';
+            document.getElementById('menuFormCard').style.display = canMenu ? 'block' : 'none';
+            document.getElementById('modifiersCard').style.display = canMenu ? 'block' : 'none';
+
+            const canSettings = hasPerm('settings');
+            const canRoles = hasPerm('roles') || isCurrentUserOwner();
+            document.getElementById('bizSettingsCard').style.display = canSettings ? 'flex' : 'none';
+            document.getElementById('hwSettingsCard').style.display = canSettings ? 'flex' : 'none';
+            document.getElementById('ownerRolesCard').style.display = canRoles ? 'flex' : 'none';
+            document.getElementById('ownerDangerCard').style.display = isCurrentUserOwner() ? 'flex' : 'none';
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.add('active');
+            document.querySelectorAll('#bottomNav .nav-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.view === viewName);
+            });
+            if (viewName === 'reports') renderReports();
+            if (viewName === 'settings') renderSettings();
+        }
+
+        // ==================== OWNER PIN VERIFICATION ====================
+        function requestOwnerPin(reasonText, callback) {
+            document.getElementById('ownerPinReason').textContent = reasonText;
+            document.getElementById('ownerPinInput').value = '';
+            document.getElementById('ownerPinError').textContent = '';
+            pendingOwnerCallback = callback;
+            openModal('ownerPinModal');
+        }
+        function verifyOwnerPinModal() {
+            const entered = document.getElementById('ownerPinInput').value.trim();
+            const ownerRole = state.roles.find(r => r.id === 'role_owner') || state.roles[0];
+            if (!ownerRole || entered !== ownerRole.pin) {
+                document.getElementById('ownerPinError').textContent = 'Incorrect Owner PIN';
+                return;
+            }
+            closeModal('ownerPinModal');
+            if (typeof pendingOwnerCallback === 'function') {
+                const cb = pendingOwnerCallback;
+                pendingOwnerCallback = null;
+                cb();
+            }
+        }
+        function requestOwnerAction(action) {
+            if (!isCurrentUserOwner()) { toast('Owner access required', 'error'); return; }
+            if (action === 'load_sample') {
+                requestOwnerPin('Enter Owner PIN to load sample data (replaces current data).', () => {
+                    state = getSampleState();
+                    saveState();
+                    cart = [];
+                    renderAll();
+                    toast('Sample data loaded', 'success');
+                });
+            } else if (action === 'reset_data') {
+                requestOwnerPin('Enter Owner PIN to reset ALL POS data.', () => {
+                    state = createEmptyState();
+                    saveState();
+                    cart = [];
+                    renderAll();
+                    toast('All data reset', 'warning');
+                });
+            }
+        }
+
+        // ==================== REGISTER & CART ====================
+        function renderRegisterGrid() {
+            const search = (document.getElementById('posSearch').value || '').toLowerCase();
+            const cats = ['ALL', ...Array.from(new Set([...(state.categories || []), ...state.menu.map(m => m.category).filter(Boolean)]))];
+            if (!cats.includes(activeCategory)) activeCategory = 'ALL';
+
+            document.getElementById('posCategoryBar').innerHTML = cats.map(c =>
+                `<button type="button" onclick="activeCategory='${c.replace(/'/g, "\\'")}';renderRegisterGrid();" class="btn btn-sm ${activeCategory === c ? 'btn-primary' : 'btn-outline'}">${c}</button>`
+            ).join('');
+
+            const items = state.menu.filter(m =>
+                (activeCategory === 'ALL' || m.category === activeCategory) &&
+                m.name.toLowerCase().includes(search)
+            );
+            document.getElementById('posItemGrid').innerHTML = items.length ? items.map(m => `
+                <button type="button" class="pos-item-card ${m.available ? '' : 'unavailable'}" onclick="addToCart('${m.id}')">
+                    <div class="font-extrabold text-sm leading-tight">${m.name}</div>
+                    <div class="flex items-center justify-between w-full mt-1">
+                        <span class="badge badge-neutral">${m.category}</span>
+                        <span class="font-black text-xs" style="color:var(--accent);">${fmtMoney(m.price)}</span>
+                    </div>
+                </button>
+            `).join('') : `<div class="col-span-full text-center text-sm py-6" style="color:var(--text-soft);">No menu items found.</div>`;
+        }
+
+        function addToCart(menuId) {
+            if (!hasPerm('register')) { toast('Permission denied for POS Checkout', 'error'); return; }
+            const item = state.menu.find(m => m.id === menuId);
+            if (!item || !item.available) { toast('Item unavailable', 'warning'); return; }
+            cart.push({
+                cartId: uid('ci'),
+                menuId: item.id,
+                name: item.name,
+                category: item.category,
+                basePrice: Number(item.price),
+                qty: 1,
+                modifiers: [],
+                note: ''
+            });
+            renderCart();
+        }
+
+        function getCartLineUnitTotal(line) {
+            const modSum = (line.modifiers || []).reduce((s, m) => s + Number(m.price || 0), 0);
+            return Number(line.basePrice || 0) + modSum;
+        }
+        function getCartSubtotal() {
+            return cart.reduce((s, line) => s + getCartLineUnitTotal(line) * line.qty, 0);
+        }
+        function renderCart() {
+            const box = document.getElementById('cartItemsContainer');
+            if (!cart.length) {
+                box.innerHTML = `<div class="text-center text-xs py-6" style="color:var(--text-soft);">Cart is empty. Tap an item to add.</div>`;
+            } else {
+                box.innerHTML = cart.map((line, idx) => {
+                    const lineTotal = getCartLineUnitTotal(line) * line.qty;
+                    const modsHtml = (line.modifiers || []).map(m =>
+                        `<div class="text-xs pl-2" style="color:var(--text-soft);">+ ${m.name} (${Number(m.price) > 0 ? fmtMoney(m.price) : 'FREE'})</div>`
+                    ).join('');
+                    const noteHtml = line.note ? `<div class="text-xs italic pl-2" style="color:var(--warning);">Note: ${line.note}</div>` : '';
+                    return `
+                        <div class="p-2 rounded-lg" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-sm leading-tight">${line.name}</div>
+                                    ${modsHtml}
+                                    ${noteHtml}
+                                </div>
+                                <div class="font-black text-xs whitespace-nowrap">${fmtMoney(lineTotal)}</div>
+                            </div>
+                            <div class="flex items-center justify-between gap-1 mt-2">
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="changeCartQty(${idx}, -1)" class="btn btn-outline btn-sm">-</button>
+                                    <span class="px-2 font-bold text-xs">${line.qty}</span>
+                                    <button type="button" onclick="changeCartQty(${idx}, 1)" class="btn btn-outline btn-sm">+</button>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="openModModal(${idx})" class="btn btn-outline btn-sm">+ Mod / Note</button>
+                                    <button type="button" onclick="removeCartItem(${idx})" class="btn btn-danger btn-sm">✕</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            const sub = getCartSubtotal();
+            const disc = Math.max(0, Number(document.getElementById('posDiscount').value || 0));
+            const total = Math.max(0, sub - disc);
+            document.getElementById('cartSubtotal').textContent = fmtMoney(sub);
+            document.getElementById('cartDiscountDisplay').textContent = fmtMoney(disc);
+            document.getElementById('cartTotal').textContent = fmtMoney(total);
+            document.getElementById('pendingCountBadge').textContent = state.pendingOrders.length;
+        }
+        function changeCartQty(idx, delta) {
+            if (!cart[idx]) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            renderCart();
+        }
+        function removeCartItem(idx) {
+            cart.splice(idx, 1);
+            renderCart();
+        }
+        function clearCart() {
+            cart = [];
+            document.getElementById('posCustomerName').value = '';
+            document.getElementById('posDiscount').value = '0';
+            renderCart();
+        }
+
+        // ==================== PER-ITEM MODIFIERS & NOTES ====================
+        function openModModal(idx) {
+            editingCartIdx = idx;
+            const line = cart[idx];
+            if (!line) return;
+            document.getElementById('modModalTitle').textContent = `Customize: ${line.name}`;
+            document.getElementById('modModalNote').value = line.note || '';
+            const eligible = state.modifiers.filter(m =>
+                m.available && (m.category.toUpperCase() === 'ALL' || m.category.toLowerCase() === String(line.category || '').toLowerCase())
+            );
+            const selectedIds = new Set((line.modifiers || []).map(m => m.id));
+            document.getElementById('modModalList').innerHTML = eligible.length ? eligible.map(m => `
+                <label class="flex items-center justify-between p-2 rounded-lg cursor-pointer" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                    <span class="flex items-center gap-2 text-sm font-semibold">
+                        <input type="checkbox" class="mod-pick-cb" value="${m.id}" ${selectedIds.has(m.id) ? 'checked' : ''}>
+                        ${m.name}
+                    </span>
+                    <span class="badge ${Number(m.price) > 0 ? 'badge-info' : 'badge-success'}">${Number(m.price) > 0 ? fmtMoney(m.price) : 'FREE'}</span>
+                </label>
+            `).join('') : `<div class="text-xs" style="color:var(--text-soft);">No modifiers available for this category.</div>`;
+            openModal('modModal');
+        }
+        function saveCartItemCustomization() {
+            if (editingCartIdx === null || !cart[editingCartIdx]) return;
+            const picked = Array.from(document.querySelectorAll('.mod-pick-cb:checked')).map(cb => {
+                const mod = state.modifiers.find(m => m.id === cb.value);
+                return mod ? { id: mod.id, name: mod.name, price: Number(mod.price || 0), invId: mod.invId, invQty: Number(mod.invQty || 0) } : null;
+            }).filter(Boolean);
+            cart[editingCartIdx].modifiers = picked;
+            cart[editingCartIdx].note = document.getElementById('modModalNote').value.trim();
+            closeModal('modModal');
+            renderCart();
+        }
+
+        // ==================== PENDING ORDERS ====================
+        function holdCurrentOrder() {
+            if (!hasPerm('pending')) { toast('Permission denied for Pending Orders', 'error'); return; }
+            if (!cart.length) { toast('Cart is empty', 'warning'); return; }
+            const disc = Math.max(0, Number(document.getElementById('posDiscount').value || 0));
+            const sub = getCartSubtotal();
+            state.pendingOrders.unshift({
+                id: uid('pend'),
+                createdAt: new Date().toISOString(),
+                customer: document.getElementById('posCustomerName').value.trim() || 'Walk-in',
+                orderType: document.getElementById('posOrderType').value,
+                server: currentUser?.name || 'Staff',
+                discount: disc,
+                total: Math.max(0, sub - disc),
+                items: JSON.parse(JSON.stringify(cart))
+            });
+            saveState();
+            clearCart();
+            toast('Order saved to Pending', 'success');
+        }
+        function openPendingModal() {
+            if (!hasPerm('pending')) { toast('Permission denied for Pending Orders', 'error'); return; }
+            const list = document.getElementById('pendingOrdersList');
+            list.innerHTML = state.pendingOrders.length ? state.pendingOrders.map(p => `
+                <div class="p-2.5 rounded-lg flex flex-col gap-1.5" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-extrabold text-sm">${p.customer} (${p.orderType})</div>
+                        <div class="font-black text-sm" style="color:var(--accent);">${fmtMoney(p.total)}</div>
+                    </div>
+                    <div class="text-xs" style="color:var(--text-soft);">${p.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</div>
+                    <div class="flex justify-end gap-1.5 mt-1">
+                        <button type="button" onclick="resumePendingOrder('${p.id}')" class="btn btn-primary btn-sm">Resume</button>
+                        <button type="button" onclick="printPendingOrder('${p.id}')" class="btn btn-outline btn-sm">Print UNPAID</button>
+                        <button type="button" onclick="deletePendingOrder('${p.id}')" class="btn btn-danger btn-sm">Delete</button>
+                    </div>
+                </div>
+            `).join('') : `<div class="text-center text-xs py-4" style="color:var(--text-soft);">No pending orders.</div>`;
+            openModal('pendingModal');
+        }
+        function resumePendingOrder(id) {
+            const idx = state.pendingOrders.findIndex(p => p.id === id);
+            if (idx < 0) return;
+            const p = state.pendingOrders[idx];
+            cart = JSON.parse(JSON.stringify(p.items || []));
+            document.getElementById('posCustomerName').value = p.customer === 'Walk-in' ? '' : p.customer;
+            document.getElementById('posOrderType').value = p.orderType || 'Dine-in';
+            document.getElementById('posDiscount').value = p.discount || 0;
+            state.pendingOrders.splice(idx, 1);
+            saveState();
+            closeModal('pendingModal');
+            renderCart();
+            toast('Pending order resumed', 'success');
+        }
+        function buildOpenOrderRecord(items, customer, orderType, discount, refLabel) {
+            const sub = items.reduce((s, l) => s + getCartLineUnitTotal(l) * l.qty, 0);
+            const disc = Math.max(0, Number(discount || 0));
+            return {
+                receiptNo: refLabel,
+                timestamp: new Date().toISOString(),
+                orderType: orderType || 'Dine-in',
+                customer: customer || 'Walk-in',
+                server: currentUser?.name || 'Staff',
+                subtotal: sub,
+                discount: disc,
+                total: Math.max(0, sub - disc),
+                payments: { cash: 0, mobile: 0, card: 0 },
+                items
+            };
+        }
+        function printActiveUnpaidOrder() {
+            if (!cart.length) { toast('Add items to order first', 'warning'); return; }
+            const openRec = buildOpenOrderRecord(
+                cart,
+                document.getElementById('posCustomerName').value.trim() || 'Walk-in',
+                document.getElementById('posOrderType').value,
+                document.getElementById('posDiscount').value || 0,
+                'OPEN-ORDER'
+            );
+            openReceiptModal(openRec, 'UNPAID');
+        }
+        function printPendingOrder(id) {
+            const p = state.pendingOrders.find(x => x.id === id);
+            if (!p) return;
+            const tempSale = {
+                receiptNo: `PEND-${p.id.slice(-4).toUpperCase()}`,
+                timestamp: p.createdAt,
+                orderType: p.orderType,
+                customer: p.customer,
+                server: p.server || currentUser?.name || 'Staff',
+                subtotal: p.items.reduce((s, l) => s + getCartLineUnitTotal(l) * l.qty, 0),
+                discount: p.discount || 0,
+                total: p.total || 0,
+                payments: { cash: 0, mobile: 0, card: 0 },
+                items: p.items
+            };
+            openReceiptModal(tempSale, 'UNPAID');
+        }
+        function deletePendingOrder(id) {
+            state.pendingOrders = state.pendingOrders.filter(p => p.id !== id);
+            saveState();
+            openPendingModal();
+            renderCart();
+        }
+
+        // ==================== CHECKOUT, OWNER FINAL TOTAL OVERRIDE & DEDUCTION ====================
+        function getCurrentTotalDue() {
+            const sub = getCartSubtotal();
+            const disc = Math.max(0, Number(document.getElementById('posDiscount').value || 0));
+            return Math.max(0, sub - disc);
+        }
+        function syncCheckoutOverrideUI() {
+            const canOverride = isCurrentUserOwner() || checkoutOwnerUnlocked;
+            document.getElementById('chkOwnerOverrideBox').classList.toggle('hidden', !canOverride);
+            document.getElementById('chkNonOwnerNote').classList.toggle('hidden', canOverride);
+            document.getElementById('chkTotalDue').textContent = fmtMoney(checkoutFinalTotal);
+            const deducted = Math.max(0, checkoutBaseTotal - checkoutFinalTotal);
+            document.getElementById('chkDeductedDiscountNote').textContent = `Deducted as Discount: ${formatUgxAmount(deducted)}`;
+            document.getElementById('posDiscount').value = deducted;
+            renderCart();
+        }
+        function onOwnerFinalTotalInput() {
+            if (!isCurrentUserOwner() && !checkoutOwnerUnlocked) return;
+            const raw = Number(document.getElementById('chkFinalTotalInput').value);
+            if (Number.isNaN(raw)) return;
+            const clamped = Math.max(0, Math.min(checkoutBaseTotal, raw));
+            checkoutFinalTotal = clamped;
+            document.getElementById('chkTotalDue').textContent = fmtMoney(checkoutFinalTotal);
+            const deducted = Math.max(0, checkoutBaseTotal - checkoutFinalTotal);
+            document.getElementById('chkDeductedDiscountNote').textContent = `Deducted as Discount: ${formatUgxAmount(deducted)}`;
+            document.getElementById('posDiscount').value = deducted;
+            renderCart();
+            if (document.getElementById('chkAutoBalanceSplit')?.checked) {
+                rebalanceSplitAfterTotalChange();
+            } else {
+                updateCheckoutBalance();
+            }
+        }
+        function resetCheckoutOverride() {
+            checkoutFinalTotal = checkoutBaseTotal;
+            document.getElementById('chkFinalTotalInput').value = checkoutFinalTotal;
+            syncCheckoutOverrideUI();
+            if (document.getElementById('chkAutoBalanceSplit')?.checked) {
+                rebalanceSplitAfterTotalChange();
+            } else {
+                updateCheckoutBalance();
+            }
+        }
+        function authorizeCheckoutAsOwner() {
+            requestOwnerPin('Enter Owner PIN to override the final receipt total.', () => {
+                checkoutOwnerUnlocked = true;
+                document.getElementById('chkFinalTotalInput').value = checkoutFinalTotal;
+                syncCheckoutOverrideUI();
+                updateCheckoutBalance();
+                toast('Owner override unlocked for this checkout', 'success');
+            });
+        }
+        function getSplitInputs() {
+            const cashEl = document.getElementById('payCash');
+            const mobileEl = document.getElementById('payMobile');
+            const cardEl = document.getElementById('payCard');
+            return {
+                cash: { el: cashEl, val: Math.max(0, Number(cashEl.value || 0)) },
+                mobile: { el: mobileEl, val: Math.max(0, Number(mobileEl.value || 0)) },
+                card: { el: cardEl, val: Math.max(0, Number(cardEl.value || 0)) }
+            };
+        }
+        function roundSplitAmount(n) {
+            return Math.round(Math.max(0, Number(n || 0)) * 100) / 100;
+        }
+        function chooseSecondarySplitMode(changedMode, preferredMode) {
+            const allModes = ['mobile', 'card', 'cash'];
+            if (preferredMode && preferredMode !== changedMode && allModes.includes(preferredMode)) {
+                return preferredMode;
+            }
+            if (changedMode === 'cash') return 'mobile';
+            if (changedMode === 'mobile') return 'cash';
+            return 'mobile';
+        }
+        function rebalanceSplitFromPrimary(changedMode) {
+            const due = Math.max(0, Number(checkoutFinalTotal || 0));
+            const legs = getSplitInputs();
+            // Clamp changed leg so it never exceeds total due
+            const primaryVal = Math.min(due, legs[changedMode].val);
+            legs[changedMode].val = roundSplitAmount(primaryVal);
+            legs[changedMode].el.value = legs[changedMode].val;
+
+            const preferredTarget = document.getElementById('chkAutoBalanceTarget')?.value || 'mobile';
+            const secondaryMode = chooseSecondarySplitMode(changedMode, preferredTarget);
+            const thirdMode = ['cash', 'mobile', 'card'].find(m => m !== changedMode && m !== secondaryMode);
+
+            // If a third leg already has money entered, keep it unless it pushes over due
+            let thirdVal = legs[thirdMode].val;
+            if (primaryVal + thirdVal > due) {
+                thirdVal = Math.max(0, due - primaryVal);
+            }
+            const remainingForSecondary = Math.max(0, due - primaryVal - thirdVal);
+
+            legs[thirdMode].el.value = roundSplitAmount(thirdVal);
+            legs[secondaryMode].el.value = roundSplitAmount(remainingForSecondary);
+            lastEditedSplitMode = secondaryMode;
+            updateCheckoutBalance();
+        }
+        function rebalanceSplitAfterTotalChange() {
+            const due = Math.max(0, Number(checkoutFinalTotal || 0));
+            const legs = getSplitInputs();
+            const targetMode = document.getElementById('chkAutoBalanceTarget')?.value || 'mobile';
+            const otherSum = ['cash', 'mobile', 'card']
+                .filter(m => m !== targetMode)
+                .reduce((sum, m) => sum + Math.min(due, legs[m].val), 0);
+            const remainder = Math.max(0, due - otherSum);
+            legs[targetMode].el.value = roundSplitAmount(remainder);
+            updateCheckoutBalance();
+        }
+        function onSplitLegInput(mode) {
+            const legs = getSplitInputs();
+            if (legs[mode].val < 0) {
+                legs[mode].val = 0;
+                legs[mode].el.value = 0;
+            }
+            const autoEnabled = Boolean(document.getElementById('chkAutoBalanceSplit')?.checked);
+            const hasSplitActivity = (legs.cash.val > 0 && legs.cash.val < checkoutFinalTotal)
+                || legs.mobile.val > 0
+                || legs.card.val > 0;
+            if (autoEnabled && (mode === 'cash' || hasSplitActivity)) {
+                rebalanceSplitFromPrimary(mode);
+            } else {
+                updateCheckoutBalance();
+            }
+        }
+        function onAutoBalanceToggle() {
+            if (document.getElementById('chkAutoBalanceSplit')?.checked) {
+                rebalanceSplitFromPrimary('cash');
+            } else {
+                updateCheckoutBalance();
+            }
+        }
+        function autoBalanceRemainderNow() {
+            document.getElementById('chkAutoBalanceSplit').checked = true;
+            rebalanceSplitFromPrimary('cash');
+            toast('Split balance updated automatically', 'success');
+        }
+        function prepareCashPlusMobileSplit() {
+            document.getElementById('chkAutoBalanceSplit').checked = true;
+            document.getElementById('chkAutoBalanceTarget').value = 'mobile';
+            const due = Math.max(0, Number(checkoutFinalTotal || 0));
+            const currentCash = Math.min(due, Math.max(0, Number(document.getElementById('payCash').value || 0)));
+            const defaultCash = currentCash > 0 ? currentCash : roundSplitAmount(due / 2);
+            document.getElementById('payCash').value = defaultCash;
+            document.getElementById('payCard').value = 0;
+            rebalanceSplitFromPrimary('cash');
+        }
+        function openCheckoutModal() {
+            if (!hasPerm('register')) { toast('Permission denied for POS Checkout', 'error'); return; }
+            if (!cart.length) { toast('Add items to cart first', 'warning'); return; }
+            checkoutBaseTotal = getCartSubtotal();
+            checkoutFinalTotal = getCurrentTotalDue();
+            checkoutOwnerUnlocked = isCurrentUserOwner();
+            document.getElementById('chkFinalTotalInput').value = checkoutFinalTotal;
+            syncCheckoutOverrideUI();
+            document.getElementById('payCash').value = checkoutFinalTotal;
+            document.getElementById('payMobile').value = 0;
+            document.getElementById('payCard').value = 0;
+            if (document.getElementById('chkAutoBalanceSplit')) {
+                document.getElementById('chkAutoBalanceSplit').checked = true;
+            }
+            if (document.getElementById('chkAutoBalanceTarget')) {
+                document.getElementById('chkAutoBalanceTarget').value = 'mobile';
+            }
+            updateCheckoutBalance();
+            openModal('checkoutModal');
+        }
+        function fillExactPay(mode) {
+            const due = checkoutFinalTotal;
+            document.getElementById('payCash').value = mode === 'cash' ? due : 0;
+            document.getElementById('payMobile').value = mode === 'mobile' ? due : 0;
+            document.getElementById('payCard').value = mode === 'card' ? due : 0;
+            updateCheckoutBalance();
+        }
+        function updateCheckoutBalance() {
+            const due = checkoutFinalTotal;
+            const cash = Math.max(0, Number(document.getElementById('payCash').value || 0));
+            const mobile = Math.max(0, Number(document.getElementById('payMobile').value || 0));
+            const card = Math.max(0, Number(document.getElementById('payCard').value || 0));
+            const paid = cash + mobile + card;
+            const summaryEl = document.getElementById('chkSplitSummaryLine');
+            if (summaryEl) {
+                summaryEl.innerHTML = `<span>Cash: <strong>${fmtMoney(cash)}</strong></span><span>Mobile Money: <strong>${fmtMoney(mobile)}</strong></span><span>Card: <strong>${fmtMoney(card)}</strong></span>`;
+            }
+            document.getElementById('chkPaidDisplay').textContent = fmtMoney(paid);
+            const diff = due - paid;
+            const lbl = document.getElementById('chkBalanceLabel');
+            if (diff > 0.01) lbl.textContent = `Remaining: ${fmtMoney(diff)}`;
+            else lbl.textContent = `Change: ${fmtMoney(Math.abs(diff))}`;
+        }
+
+        function adjustInventoryForSaleItems(items, direction = -1) {
+            items.forEach(line => {
+                const menuItem = state.menu.find(m => m.id === line.menuId);
+                if (menuItem && Array.isArray(menuItem.recipe)) {
+                    menuItem.recipe.forEach(r => {
+                        const inv = state.inventory.find(i => i.id === r.invId);
+                        if (inv) inv.qtyUsage = Number(inv.qtyUsage || 0) + direction * Number(r.qty || 0) * line.qty;
+                    });
+                }
+                (line.modifiers || []).forEach(mod => {
+                    if (mod.invId && Number(mod.invQty) > 0) {
+                        const inv = state.inventory.find(i => i.id === mod.invId);
+                        if (inv) inv.qtyUsage = Number(inv.qtyUsage || 0) + direction * Number(mod.invQty || 0) * line.qty;
+                    }
+                });
+            });
+        }
+
+        function completeSale() {
+            if (!hasPerm('register')) { toast('Permission denied for POS Checkout', 'error'); return; }
+            if (checkoutFinalTotal > checkoutBaseTotal + 0.01 && !isCurrentUserOwner() && !checkoutOwnerUnlocked) {
+                toast('Only Owner can override final receipt total', 'error');
+                return;
+            }
+            const sub = getCartSubtotal();
+            const due = checkoutFinalTotal;
+            const computedDiscount = Math.max(0, sub - due);
+            const cash = Number(document.getElementById('payCash').value || 0);
+            const mobile = Number(document.getElementById('payMobile').value || 0);
+            const card = Number(document.getElementById('payCard').value || 0);
+            const paid = cash + mobile + card;
+            if (paid + 0.01 < due) { toast('Payment amount is less than total due', 'error'); return; }
+
+            adjustInventoryForSaleItems(cart, -1);
+
+            const sale = {
+                id: uid('sale'),
+                receiptNo: `KH-${String(state.sales.length + 1).padStart(4, '0')}`,
+                date: todayISO(),
+                timestamp: new Date().toISOString(),
+                customer: document.getElementById('posCustomerName').value.trim() || 'Walk-in',
+                orderType: document.getElementById('posOrderType').value,
+                server: currentUser?.name || 'Staff',
+                subtotal: sub,
+                discount: computedDiscount,
+                ownerOverrideTotal: due !== Math.max(0, sub - Number(document.getElementById('posDiscount').value || 0)),
+                total: due,
+                payments: { cash: Math.min(cash, Math.max(0, due - mobile - card)), mobile, card },
+                tendered: { cash, mobile, card },
+                change: Math.max(0, paid - due),
+                refunds: [],
+                items: JSON.parse(JSON.stringify(cart))
+            };
+            state.sales.unshift(sale);
+            saveState();
+
+            if (cash > 0 && state.settings.hwDrawer && window.KahaHardwareBridge?.openCashDrawer) {
+                try { window.KahaHardwareBridge.openCashDrawer(); } catch (e) {}
+            }
+
+            closeModal('checkoutModal');
+            clearCart();
+            renderInventoryTable();
+            openReceiptModal(sale, 'PAID');
+            toast(`Sale ${sale.receiptNo} completed`, 'success');
+        }
+
+        // ==================== RECEIPT PREVIEW & STRICT PAID/UNPAID PRINTING ====================
+        function getSaleRefundTotals(sale) {
+            const sums = { cash: 0, mobile: 0, card: 0, total: 0 };
+            (sale.refunds || []).forEach(r => {
+                const method = r.refundMethod || r.method || '';
+                if (method === 'cash') sums.cash += Number(r.cash ?? r.amount ?? 0);
+                else if (method === 'mobile_money' || method === 'mobile') sums.mobile += Number(r.mobile ?? r.amount ?? 0);
+                else if (method === 'card') sums.card += Number(r.card ?? r.amount ?? 0);
+                else {
+                    sums.cash += Number(r.cash || 0);
+                    sums.mobile += Number(r.mobile || 0);
+                    sums.card += Number(r.card || 0);
+                }
+            });
+            sums.total = sums.cash + sums.mobile + sums.card;
+            return sums;
+        }
+        function formatOriginalPaymentSummary(sale) {
+            const p = sale?.payments || {};
+            const parts = [];
+            if (Number(p.cash || 0) > 0) parts.push(`Cash (${fmtMoney(p.cash)})`);
+            if (Number(p.mobile || 0) > 0) parts.push(`Mobile Money (${fmtMoney(p.mobile)})`);
+            if (Number(p.card || 0) > 0) parts.push(`Card (${fmtMoney(p.card)})`);
+            return parts.length ? parts.join(' + ') : 'None recorded';
+        }
+        function formatRefundMethodLabel(methodKey) {
+            if (methodKey === 'mobile_money' || methodKey === 'mobile') return 'Mobile Money';
+            if (methodKey === 'card') return 'Card';
+            return 'Cash';
+        }
+        function buildReceiptHtml(sale, stamp = 'PAID') {
+            const s = state.settings;
+            const lines = sale.items.map(line => {
+                const lineTotal = getCartLineUnitTotal(line) * line.qty;
+                const mods = (line.modifiers || []).map(m =>
+                    `<div style="padding-left:10px; font-size:11px;">+ ${m.name} (${Number(m.price) > 0 ? fmtMoney(m.price) : 'FREE'})</div>`
+                ).join('');
+                const note = line.note ? `<div style="padding-left:10px; font-size:11px; font-style:italic;">Note: ${line.note}</div>` : '';
+                return `
+                    <div style="margin-bottom:4px;">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>${line.qty}x ${line.name}</span>
+                            <span>${fmtMoney(lineTotal)}</span>
+                        </div>
+                        ${mods}
+                        ${note}
+                    </div>
+                `;
+            }).join('');
+
+            const paymentSummaryHtml = stamp === 'PAID'
+                ? `<div style="margin-top:4px; font-size:11px;">Cash: ${fmtMoney(sale.payments.cash)} | MoMo: ${fmtMoney(sale.payments.mobile)} | Card: ${fmtMoney(sale.payments.card)}</div>`
+                : `<div style="margin-top:4px; font-size:11px; font-weight:700;">Payment Status: UNPAID / OPEN ORDER</div>`;
+
+            const refundRows = Array.isArray(sale.refunds) ? sale.refunds : [];
+            const refundsHtml = (stamp === 'PAID' && refundRows.length) ? `
+                <div style="margin-top:5px; padding-top:4px; border-top:1px dashed #000; font-size:11px;">
+                    <div style="font-weight:900;">REFUNDS ISSUED:</div>
+                    ${refundRows.map(r => {
+                        const amt = Number(r.amount ?? ((Number(r.cash || 0) + Number(r.mobile || 0) + Number(r.card || 0)))) || 0;
+                        const payoutLbl = formatRefundMethodLabel(r.refundMethod || 'cash');
+                        const origLbl = r.originalPaymentSummary || formatOriginalPaymentSummary(sale);
+                        const crossTag = r.crossMethod ? ' [Cross-Method]' : '';
+                        return `<div>- ${fmtMoney(amt)} via <strong>${payoutLbl}</strong>${crossTag} (Paid via: ${origLbl})</div>`;
+                    }).join('')}
+                </div>
+            ` : '';
+
+            return `
+                <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:6px;">
+                    <div style="font-size:15px; font-weight:900;">${s.bizName}</div>
+                    <div>${s.address || ''}</div>
+                    <div>${s.phone || ''}</div>
+                    <div style="margin-top:4px; font-weight:900; border:1px solid #000; display:inline-block; padding:1px 8px;">${stamp}</div>
+                </div>
+                <div style="margin-bottom:6px; font-size:11px;">
+                    <div>Receipt: ${sale.receiptNo}</div>
+                    <div>Date: ${new Date(sale.timestamp).toLocaleString()}</div>
+                    <div>Order: ${sale.orderType} | Cust: ${sale.customer}</div>
+                    <div>Server: ${sale.server}</div>
+                </div>
+                <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; padding:6px 0; margin-bottom:6px;">
+                    ${lines}
+                </div>
+                <div style="font-size:12px;">
+                    <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span>${fmtMoney(sale.subtotal)}</span></div>
+                    <div style="display:flex; justify-content:space-between;"><span>Discount (${formatUgxAmount(sale.discount)})</span><span>${fmtMoney(sale.discount)}</span></div>
+                    <div style="display:flex; justify-content:space-between; font-weight:900; font-size:14px;"><span>TOTAL</span><span>${fmtMoney(sale.total)}</span></div>
+                    ${paymentSummaryHtml}
+                    ${refundsHtml}
+                </div>
+                <div style="text-align:center; border-top:1px dashed #000; margin-top:8px; padding-top:6px; font-size:11px;">
+                    ${s.receiptFooter || 'Thank you!'}
+                </div>
+            `;
+        }
+        // ==================== REFUNDS (MANDATORY OWNER PIN + ANY PAYOUT METHOD) ====================
+        let activeRefundMethod = 'cash';
+
+        function selectRefundMethod(methodKey) {
+            activeRefundMethod = methodKey;
+            const sale = state.sales.find(s => s.id === activeRefundSaleId);
+            if (!sale) return;
+            const done = getSaleRefundTotals(sale);
+            const remainingSaleRefundable = Math.max(0, Number(sale.total || 0) - done.total);
+            const cashEl = document.getElementById('refCash');
+            const mobileEl = document.getElementById('refMobile');
+            const cardEl = document.getElementById('refCard');
+
+            const currentSum = Math.max(0, Number(cashEl.value || 0))
+                + Math.max(0, Number(mobileEl.value || 0))
+                + Math.max(0, Number(cardEl.value || 0));
+            const targetAmount = currentSum > 0 ? Math.min(remainingSaleRefundable, currentSum) : remainingSaleRefundable;
+
+            cashEl.value = methodKey === 'cash' ? targetAmount : 0;
+            mobileEl.value = methodKey === 'mobile_money' ? targetAmount : 0;
+            cardEl.value = methodKey === 'card' ? targetAmount : 0;
+
+            updateRefundMethodButtons();
+            updateCrossMethodNotice(sale);
+        }
+
+        function syncRefundMethodSelection() {
+            const cash = Math.max(0, Number(document.getElementById('refCash').value || 0));
+            const mobile = Math.max(0, Number(document.getElementById('refMobile').value || 0));
+            const card = Math.max(0, Number(document.getElementById('refCard').value || 0));
+            if (cash > 0 && mobile === 0 && card === 0) activeRefundMethod = 'cash';
+            else if (mobile > 0 && cash === 0 && card === 0) activeRefundMethod = 'mobile_money';
+            else if (card > 0 && cash === 0 && mobile === 0) activeRefundMethod = 'card';
+            updateRefundMethodButtons();
+            const sale = state.sales.find(s => s.id === activeRefundSaleId);
+            if (sale) updateCrossMethodNotice(sale);
+        }
+
+        function updateRefundMethodButtons() {
+            const map = [
+                ['refQuickCashBtn', 'cash'],
+                ['refQuickMobileBtn', 'mobile_money'],
+                ['refQuickCardBtn', 'card']
+            ];
+            map.forEach(([btnId, mode]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                btn.className = `btn btn-sm ${activeRefundMethod === mode ? 'btn-primary' : 'btn-outline'}`;
+            });
+        }
+
+        function updateCrossMethodNotice(sale) {
+            const noticeEl = document.getElementById('refundCrossMethodNotice');
+            if (!noticeEl || !sale) return;
+            const cash = Math.max(0, Number(document.getElementById('refCash').value || 0));
+            const mobile = Math.max(0, Number(document.getElementById('refMobile').value || 0));
+            const card = Math.max(0, Number(document.getElementById('refCard').value || 0));
+            const p = sale.payments || {};
+            const origCash = Number(p.cash || 0);
+            const origMobile = Number(p.mobile || 0);
+            const origCard = Number(p.card || 0);
+
+            const isCross = (cash > 0 && origCash <= 0.01)
+                || (mobile > 0 && origMobile <= 0.01)
+                || (card > 0 && origCard <= 0.01);
+
+            if (isCross) {
+                noticeEl.classList.remove('hidden');
+                noticeEl.textContent = `Cross-method refund active: Original sale was paid via ${formatOriginalPaymentSummary(sale)}, and refund payout is being issued on a different payment method.`;
+            } else {
+                noticeEl.classList.add('hidden');
+                noticeEl.textContent = '';
+            }
+        }
+
+        function startRefundFlow(saleId) {
+            if (!hasPerm('refunds') && !isCurrentUserOwner()) {
+                toast('Refund permission not enabled for your role', 'error');
+                return;
+            }
+            requestOwnerPin('Enter Owner PIN to issue a refund.', () => {
+                const sale = state.sales.find(s => s.id === saleId);
+                if (!sale) return;
+                activeRefundSaleId = saleId;
+                const done = getSaleRefundTotals(sale);
+                const remainingRefundable = Math.max(0, Number(sale.total || 0) - done.total);
+                const origSummary = formatOriginalPaymentSummary(sale);
+
+                document.getElementById('refundSaleInfo').textContent = `Receipt ${sale.receiptNo} • Total ${fmtMoney(sale.total)} • Remaining Refundable ${fmtMoney(remainingRefundable)}`;
+                document.getElementById('refundOrigMethodsBanner').textContent = `Original Payment Method(s): ${origSummary} — Choose ANY refund payout method below (Cash, Mobile Money, or Card).`;
+                document.getElementById('refMaxCash').textContent = fmtMoney(remainingRefundable);
+                document.getElementById('refMaxMobile').textContent = fmtMoney(remainingRefundable);
+                document.getElementById('refMaxCard').textContent = fmtMoney(remainingRefundable);
+
+                const p = sale.payments || {};
+                if (Number(p.cash || 0) > 0) activeRefundMethod = 'cash';
+                else if (Number(p.mobile || 0) > 0) activeRefundMethod = 'mobile_money';
+                else if (Number(p.card || 0) > 0) activeRefundMethod = 'card';
+                else activeRefundMethod = 'cash';
+
+                document.getElementById('refCash').value = 0;
+                document.getElementById('refMobile').value = 0;
+                document.getElementById('refCard').value = 0;
+                updateRefundMethodButtons();
+                updateCrossMethodNotice(sale);
+                openModal('refundModal');
+            });
+        }
+
+        function confirmRefund() {
+            const sale = state.sales.find(s => s.id === activeRefundSaleId);
+            if (!sale) return;
+            const done = getSaleRefundTotals(sale);
+            const remainingRefundable = Math.max(0, Number(sale.total || 0) - done.total);
+            const cash = Math.max(0, Number(document.getElementById('refCash').value || 0));
+            const mobile = Math.max(0, Number(document.getElementById('refMobile').value || 0));
+            const card = Math.max(0, Number(document.getElementById('refCard').value || 0));
+            const totalRefundNow = cash + mobile + card;
+
+            if (totalRefundNow <= 0) { toast('Enter a refund amount', 'warning'); return; }
+            if (totalRefundNow > remainingRefundable + 0.01) {
+                toast('Total refund exceeds remaining refundable sale balance', 'error');
+                return;
+            }
+
+            const origSummary = formatOriginalPaymentSummary(sale);
+            const p = sale.payments || {};
+            const isCross = (cash > 0 && Number(p.cash || 0) <= 0.01)
+                || (mobile > 0 && Number(p.mobile || 0) <= 0.01)
+                || (card > 0 && Number(p.card || 0) <= 0.01);
+
+            const legs = [
+                { method: 'cash', amount: cash, c: cash, m: 0, d: 0 },
+                { method: 'mobile_money', amount: mobile, c: 0, m: mobile, d: 0 },
+                { method: 'card', amount: card, c: 0, m: 0, d: card }
+            ].filter(x => x.amount > 0);
+
+            if (!sale.refunds) sale.refunds = [];
+            legs.forEach(leg => {
+                sale.refunds.push({
+                    id: uid('ref'),
+                    date: todayISO(),
+                    timestamp: new Date().toISOString(),
+                    refundMethod: leg.method,
+                    amount: leg.amount,
+                    cash: leg.c,
+                    mobile: leg.m,
+                    card: leg.d,
+                    originalPaymentSummary: origSummary,
+                    crossMethod: isCross,
+                    by: currentUser?.name || 'Owner'
+                });
+            });
+
+            if (document.getElementById('refRestoreStock').checked) {
+                adjustInventoryForSaleItems(sale.items, +1);
+            }
+            saveState();
+            closeModal('refundModal');
+            renderInventoryTable();
+            renderReports();
+            toast('Refund recorded & reports updated', 'success');
+        }
+
+        // ==================== INVENTORY, UNIT CONVERSIONS, PO & WASTAGE ====================
+        function switchInvSub(sub, btn) {
+            if (sub === 'wastage' && !hasPerm('wastage')) { toast('Permission denied for Wastage Log', 'error'); return; }
+            if ((sub === 'stock' || sub === 'po') && !hasPerm('inventory')) { toast('Permission denied for Inventory', 'error'); return; }
+            ['stock', 'po', 'wastage'].forEach(k => document.getElementById(`inv-sub-${k}`).classList.toggle('hidden', k !== sub));
+            document.querySelectorAll('.inv-sub-btn').forEach(b => {
+                b.className = 'btn btn-sm btn-outline inv-sub-btn';
+            });
+            if (btn) btn.className = 'btn btn-sm btn-primary inv-sub-btn';
+            if (sub === 'po') { if (!poDraftLines.length) addPoLine(); renderPoHistory(); }
+            if (sub === 'wastage') { populateInvDropdowns(); renderWastageHistory(); }
+        }
+        function saveInventoryItem() {
+            if (!hasPerm('inventory')) { toast('Permission denied for Inventory', 'error'); return; }
+            const id = document.getElementById('invEditId').value || uid('inv');
+            const obj = {
+                id,
+                name: document.getElementById('invName').value.trim(),
+                stockUnit: document.getElementById('invStockUnit').value.trim(),
+                usageUnit: document.getElementById('invUsageUnit').value.trim(),
+                convFactor: Math.max(0.0001, Number(document.getElementById('invConvFactor').value || 1)),
+                lowAlert: Number(document.getElementById('invLowAlert').value || 0),
+                qtyUsage: Number(document.getElementById('invQtyUsage').value || 0),
+                unitCost: Number(document.getElementById('invUnitCost').value || 0)
+            };
+            const idx = state.inventory.findIndex(i => i.id === id);
+            if (idx >= 0) state.inventory[idx] = obj; else state.inventory.push(obj);
+            saveState();
+            resetInvForm();
+            renderInventoryTable();
+            populateInvDropdowns();
+            toast('Inventory item saved', 'success');
+        }
+        function resetInvForm() {
+            ['invEditId', 'invName', 'invStockUnit', 'invUsageUnit'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('invConvFactor').value = 1;
+            document.getElementById('invLowAlert').value = 10;
+            document.getElementById('invQtyUsage').value = 0;
+            document.getElementById('invUnitCost').value = 0;
+        }
+        function editInventoryItem(id) {
+            if (!hasPerm('inventory')) { toast('Permission denied', 'error'); return; }
+            const i = state.inventory.find(x => x.id === id);
+            if (!i) return;
+            document.getElementById('invEditId').value = i.id;
+            document.getElementById('invName').value = i.name;
+            document.getElementById('invStockUnit').value = i.stockUnit;
+            document.getElementById('invUsageUnit').value = i.usageUnit;
+            document.getElementById('invConvFactor').value = i.convFactor;
+            document.getElementById('invLowAlert').value = i.lowAlert;
+            document.getElementById('invQtyUsage').value = i.qtyUsage;
+            document.getElementById('invUnitCost').value = i.unitCost;
+        }
+        function deleteInventoryItem(id) {
+            if (!hasPerm('inventory')) { toast('Permission denied', 'error'); return; }
+            state.inventory = state.inventory.filter(i => i.id !== id);
+            saveState();
+            renderInventoryTable();
+            populateInvDropdowns();
+            toast('Inventory item deleted', 'warning');
+        }
+        function renderInventoryTable() {
+            const canInv = hasPerm('inventory');
+            document.getElementById('inventoryTableBody').innerHTML = state.inventory.map(i => {
+                const stockEquiv = (Number(i.qtyUsage) / Number(i.convFactor || 1)).toFixed(2);
+                const isLow = Number(i.qtyUsage) <= Number(i.lowAlert);
+                return `
+                    <tr>
+                        <td class="font-bold">${i.name}</td>
+                        <td>1 ${i.stockUnit} = ${i.convFactor} ${i.usageUnit}</td>
+                        <td>${Number(i.qtyUsage).toFixed(2)} ${i.usageUnit} <span class="text-xs" style="color:var(--text-soft);">(${stockEquiv} ${i.stockUnit})</span></td>
+                        <td>${fmtMoney(i.unitCost)} / ${i.usageUnit}</td>
+                        <td><span class="badge ${isLow ? 'badge-danger' : 'badge-success'}">${isLow ? 'LOW' : 'OK'}</span></td>
+                        <td class="whitespace-nowrap">
+                            ${canInv ? `
+                                <button type="button" onclick="editInventoryItem('${i.id}')" class="btn btn-outline btn-sm">Edit</button>
+                                <button type="button" onclick="deleteInventoryItem('${i.id}')" class="btn btn-danger btn-sm">Del</button>
+                            ` : '<span class="text-xs" style="color:var(--text-soft);">View only</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="6" class="text-center py-4" style="color:var(--text-soft);">No inventory items yet.</td></tr>`;
+        }
+        function populateInvDropdowns() {
+            const opts = `<option value="">-- Select Item --</option>` + state.inventory.map(i => `<option value="${i.id}">${i.name} (${i.usageUnit})</option>`).join('');
+            document.getElementById('wasteInvId').innerHTML = opts;
+            document.getElementById('modInvId').innerHTML = opts;
+        }
+
+        // Multi-Item Supplier PO & Void Reversal
+        function addPoLine() {
+            poDraftLines.push({ invId: state.inventory[0]?.id || '', totalStockQty: 1, totalCost: 0 });
+            renderPoLines();
+        }
+        function renderPoLines() {
+            const box = document.getElementById('poLinesContainer');
+            let sum = 0;
+            box.innerHTML = poDraftLines.map((l, idx) => {
+                sum += Number(l.totalCost || 0);
+                const opts = state.inventory.map(i => `<option value="${i.id}" ${i.id === l.invId ? 'selected' : ''}>${i.name} (${i.stockUnit} → ${i.convFactor} ${i.usageUnit})</option>`).join('');
+                return `
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 rounded-lg" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                        <div class="sm:col-span-5"><select onchange="poDraftLines[${idx}].invId=this.value">${opts}</select></div>
+                        <div class="sm:col-span-3"><input type="number" min="0.01" step="any" placeholder="Total Stock Qty" value="${l.totalStockQty}" oninput="poDraftLines[${idx}].totalStockQty=Number(this.value)"></div>
+                        <div class="sm:col-span-3"><input type="number" min="0" step="any" placeholder="Total Cost" value="${l.totalCost}" oninput="poDraftLines[${idx}].totalCost=Number(this.value);updatePoTotal()"></div>
+                        <div class="sm:col-span-1 text-right"><button type="button" onclick="poDraftLines.splice(${idx},1);renderPoLines();" class="btn btn-danger btn-sm">✕</button></div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('poTotalDisplay').textContent = fmtMoney(sum);
+        }
+        function updatePoTotal() {
+            const sum = poDraftLines.reduce((s, l) => s + Number(l.totalCost || 0), 0);
+            document.getElementById('poTotalDisplay').textContent = fmtMoney(sum);
+        }
+        function submitPo() {
+            if (!hasPerm('inventory')) { toast('Permission denied for Stock In PO', 'error'); return; }
+            if (!poDraftLines.length) { toast('Add at least one PO line', 'warning'); return; }
+            const appliedLines = [];
+            let total = 0;
+            poDraftLines.forEach(l => {
+                const inv = state.inventory.find(i => i.id === l.invId);
+                if (!inv || Number(l.totalStockQty) <= 0) return;
+                const addedUsage = Number(l.totalStockQty) * Number(inv.convFactor || 1);
+                const cost = Number(l.totalCost || 0);
+                const prevQty = Math.max(0, Number(inv.qtyUsage || 0));
+                const prevCost = Number(inv.unitCost || 0);
+                const newTotalQty = prevQty + addedUsage;
+                if (newTotalQty > 0 && cost > 0) {
+                    inv.unitCost = ((prevQty * prevCost) + cost) / newTotalQty;
+                }
+                inv.qtyUsage = newTotalQty;
+                total += cost;
+                appliedLines.push({
+                    invId: inv.id,
+                    invName: inv.name,
+                    stockQty: Number(l.totalStockQty),
+                    stockUnit: inv.stockUnit,
+                    addedUsage,
+                    usageUnit: inv.usageUnit,
+                    cost
+                });
+            });
+            if (!appliedLines.length) { toast('Enter valid PO quantities', 'warning'); return; }
+            state.pos.unshift({
+                id: uid('po'),
+                date: document.getElementById('poDate').value || todayISO(),
+                supplier: document.getElementById('poSupplier').value.trim() || 'Supplier',
+                ref: document.getElementById('poRef').value.trim() || '-',
+                lines: appliedLines,
+                total,
+                voided: false
+            });
+            saveState();
+            poDraftLines = [];
+            addPoLine();
+            renderInventoryTable();
+            renderPoHistory();
+            toast('Stock In PO received', 'success');
+        }
+        function voidPo(poId) {
+            if (!hasPerm('inventory')) { toast('Permission denied', 'error'); return; }
+            const po = state.pos.find(p => p.id === poId);
+            if (!po || po.voided) return;
+            po.lines.forEach(l => {
+                const inv = state.inventory.find(i => i.id === l.invId);
+                if (inv) inv.qtyUsage = Math.max(0, Number(inv.qtyUsage || 0) - Number(l.addedUsage || 0));
+            });
+            po.voided = true;
+            saveState();
+            renderInventoryTable();
+            renderPoHistory();
+            toast('PO voided & stock reversed', 'warning');
+        }
+        function renderPoHistory() {
+            const from = document.getElementById('poFilterFrom').value;
+            const to = document.getElementById('poFilterTo').value;
+            const rows = state.pos.filter(p => (!from || p.date >= from) && (!to || p.date <= to));
+            document.getElementById('poHistoryBody').innerHTML = rows.map(p => `
+                <tr>
+                    <td>${p.date}</td>
+                    <td class="font-bold">${p.supplier} <span class="text-xs" style="color:var(--text-soft);">(${p.ref})</span></td>
+                    <td class="text-xs">${p.lines.map(l => `${l.stockQty} ${l.stockUnit} → ${l.addedUsage} ${l.usageUnit} ${l.invName}`).join('; ')}</td>
+                    <td>${fmtMoney(p.total)}</td>
+                    <td><span class="badge ${p.voided ? 'badge-danger' : 'badge-success'}">${p.voided ? 'VOID' : 'RECEIVED'}</span></td>
+                    <td>${!p.voided && hasPerm('inventory') ? `<button type="button" onclick="voidPo('${p.id}')" class="btn btn-danger btn-sm">Void</button>` : '-'}</td>
+                </tr>
+            `).join('') || `<tr><td colspan="6" class="text-center py-4" style="color:var(--text-soft);">No purchase orders found.</td></tr>`;
+        }
+
+        // Wastage Log with Date Filter & Stock Deduction/Restoration
+        function submitWastage() {
+            if (!hasPerm('wastage')) { toast('Permission denied for Wastage Log', 'error'); return; }
+            const invId = document.getElementById('wasteInvId').value;
+            const qty = Number(document.getElementById('wasteQty').value || 0);
+            const date = document.getElementById('wasteDate').value || todayISO();
+            const reason = document.getElementById('wasteReason').value.trim() || 'Wastage';
+            const inv = state.inventory.find(i => i.id === invId);
+            if (!inv || qty <= 0) { toast('Select item and valid quantity', 'warning'); return; }
+            inv.qtyUsage = Number(inv.qtyUsage || 0) - qty;
+            const lossValue = qty * Number(inv.unitCost || 0);
+            state.wastage.unshift({
+                id: uid('wst'),
+                invId: inv.id,
+                invName: inv.name,
+                usageUnit: inv.usageUnit,
+                qty,
+                lossValue,
+                date,
+                reason
+            });
+            saveState();
+            document.getElementById('wasteQty').value = '';
+            document.getElementById('wasteReason').value = '';
+            renderInventoryTable();
+            renderWastageHistory();
+            toast('Wastage logged & stock deducted', 'success');
+        }
+        function deleteWastage(id) {
+            if (!hasPerm('wastage')) { toast('Permission denied for Wastage Log', 'error'); return; }
+            const idx = state.wastage.findIndex(w => w.id === id);
+            if (idx < 0) return;
+            const w = state.wastage[idx];
+            const inv = state.inventory.find(i => i.id === w.invId);
+            if (inv) inv.qtyUsage = Number(inv.qtyUsage || 0) + Number(w.qty || 0);
+            state.wastage.splice(idx, 1);
+            saveState();
+            renderInventoryTable();
+            renderWastageHistory();
+            toast('Wastage entry removed & stock restored', 'warning');
+        }
+        function renderWastageHistory() {
+            const from = document.getElementById('wasteFilterFrom').value;
+            const to = document.getElementById('wasteFilterTo').value;
+            const rows = state.wastage.filter(w => (!from || w.date >= from) && (!to || w.date <= to));
+            document.getElementById('wastageHistoryBody').innerHTML = rows.map(w => `
+                <tr>
+                    <td>${w.date}</td>
+                    <td class="font-bold">${w.invName}</td>
+                    <td>${w.qty} ${w.usageUnit}</td>
+                    <td style="color:var(--danger);">${fmtMoney(w.lossValue)}</td>
+                    <td>${w.reason}</td>
+                    <td>${hasPerm('wastage') ? `<button type="button" onclick="deleteWastage('${w.id}')" class="btn btn-danger btn-sm">Restore / Del</button>` : '-'}</td>
+                </tr>
+            `).join('') || `<tr><td colspan="6" class="text-center py-4" style="color:var(--text-soft);">No wastage logs found.</td></tr>`;
+        }
+
+        // ==================== SELL CATEGORIES CRUD ====================
+        function populateCategorySelects() {
+            const cats = state.categories || [];
+            const menuSel = document.getElementById('menuCategory');
+            if (menuSel) {
+                const prev = menuSel.value;
+                const allChoices = Array.from(new Set([...cats, prev].filter(Boolean)));
+                menuSel.innerHTML = allChoices.length
+                    ? allChoices.map(c => `<option value="${c}">${c}</option>`).join('')
+                    : `<option value="General">General</option>`;
+                if (prev && allChoices.includes(prev)) menuSel.value = prev;
+            }
+            const modSel = document.getElementById('modCategory');
+            if (modSel) {
+                const prevMod = modSel.value || 'ALL';
+                const modChoices = ['ALL', ...cats];
+                if (prevMod && !modChoices.includes(prevMod)) modChoices.push(prevMod);
+                modSel.innerHTML = modChoices.map(c => `<option value="${c}">${c}</option>`).join('');
+                modSel.value = prevMod;
+            }
+        }
+
+        function renderCategoriesManager() {
+            populateCategorySelects();
+            const wrap = document.getElementById('categoriesListWrap');
+            if (!wrap) return;
+            const canCats = hasPerm('categories');
+            wrap.innerHTML = (state.categories || []).length ? state.categories.map(cat => `
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style="background:var(--surface-2); border:1px solid var(--border-subtle);">
+                    <span>${cat}</span>
+                    ${canCats ? `
+                        <button type="button" onclick="editCategory('${encodeURIComponent(cat)}')" class="underline text-[11px]" style="color:var(--accent);">Edit</button>
+                        <button type="button" onclick="deleteCategory('${encodeURIComponent(cat)}')" class="underline text-[11px]" style="color:var(--danger);">✕</button>
+                    ` : ''}
+                </div>
+            `).join('') : `<span class="text-xs" style="color:var(--text-soft);">No sell categories yet. Add one above.</span>`;
+        }
+
+        function saveCategory() {
+            if (!hasPerm('categories')) { toast('Permission denied for Sell Categories', 'error'); return; }
+            const name = document.getElementById('catNameInput').value.trim();
+            if (!name) return;
+            const orig = document.getElementById('catEditOriginal').value;
+            const exists = (state.categories || []).some(c => c.toLowerCase() === name.toLowerCase() && c !== orig);
+            if (exists) { toast('Category already exists', 'warning'); return; }
+
+            if (!Array.isArray(state.categories)) state.categories = [];
+            if (orig) {
+                state.categories = state.categories.map(c => c === orig ? name : c);
+                state.menu.forEach(m => { if (m.category === orig) m.category = name; });
+                state.modifiers.forEach(mod => { if (mod.category === orig) mod.category = name; });
+                if (activeCategory === orig) activeCategory = name;
+            } else {
+                state.categories.push(name);
+            }
+            saveState();
+            resetCategoryForm();
+            renderCategoriesManager();
+            renderMenuCatalog();
+            renderModifiersTable();
+            renderRegisterGrid();
+            toast('Sell category saved', 'success');
+        }
+
+        function editCategory(encodedCat) {
+            if (!hasPerm('categories')) { toast('Permission denied', 'error'); return; }
+            const cat = decodeURIComponent(encodedCat);
+            document.getElementById('catEditOriginal').value = cat;
+            document.getElementById('catNameInput').value = cat;
+        }
+
+        function deleteCategory(encodedCat) {
+            if (!hasPerm('categories')) { toast('Permission denied', 'error'); return; }
+            const cat = decodeURIComponent(encodedCat);
+            state.categories = (state.categories || []).filter(c => c !== cat);
+            if (activeCategory === cat) activeCategory = 'ALL';
+            saveState();
+            renderCategoriesManager();
+            renderRegisterGrid();
+            toast(`Category "${cat}" removed`, 'warning');
+        }
+
+        function resetCategoryForm() {
+            document.getElementById('catEditOriginal').value = '';
+            document.getElementById('catNameInput').value = '';
+        }
+
+        // ==================== MENU ITEMS & MODIFIERS ====================
+        function addRecipeRow() {
+            recipeDraftRows.push({ invId: state.inventory[0]?.id || '', qty: 1 });
+            renderRecipeRows();
+        }
+        function renderRecipeRows() {
+            const opts = (sel) => state.inventory.map(i => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${i.name} (${i.usageUnit})</option>`).join('');
+            document.getElementById('recipeRowsContainer').innerHTML = recipeDraftRows.map((r, idx) => `
+                <div class="flex gap-2 items-center">
+                    <select onchange="recipeDraftRows[${idx}].invId=this.value" class="flex-1">${opts(r.invId)}</select>
+                    <input type="number" min="0.01" step="any" style="max-width:110px;" value="${r.qty}" oninput="recipeDraftRows[${idx}].qty=Number(this.value)">
+                    <button type="button" onclick="recipeDraftRows.splice(${idx},1);renderRecipeRows();" class="btn btn-danger btn-sm">✕</button>
+                </div>
+            `).join('');
+        }
+        function saveMenuItem() {
+            if (!hasPerm('menu')) { toast('Permission denied for Menu Items', 'error'); return; }
+            const id = document.getElementById('menuEditId').value || uid('menu');
+            const category = document.getElementById('menuCategory').value.trim();
+            if (category && !state.categories.includes(category)) state.categories.push(category);
+            const obj = {
+                id,
+                name: document.getElementById('menuName').value.trim(),
+                category,
+                price: Number(document.getElementById('menuPrice').value || 0),
+                available: document.getElementById('menuAvailable').value === 'true',
+                recipe: recipeDraftRows.filter(r => r.invId && r.qty > 0)
+            };
+            const idx = state.menu.findIndex(m => m.id === id);
+            if (idx >= 0) state.menu[idx] = obj; else state.menu.push(obj);
+            saveState();
+            resetMenuForm();
+            renderCategoriesManager();
+            renderMenuCatalog();
+            renderRegisterGrid();
+            toast('Menu item saved', 'success');
+        }
+        function resetMenuForm() {
+            ['menuEditId', 'menuName', 'menuPrice'].forEach(id => document.getElementById(id).value = '');
+            populateCategorySelects();
+            document.getElementById('menuAvailable').value = 'true';
+            recipeDraftRows = [];
+            renderRecipeRows();
+        }
+        function editMenuItem(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            const m = state.menu.find(x => x.id === id);
+            if (!m) return;
+            populateCategorySelects();
+            document.getElementById('menuEditId').value = m.id;
+            document.getElementById('menuName').value = m.name;
+            document.getElementById('menuCategory').value = m.category;
+            document.getElementById('menuPrice').value = m.price;
+            document.getElementById('menuAvailable').value = String(m.available);
+            recipeDraftRows = JSON.parse(JSON.stringify(m.recipe || []));
+            renderRecipeRows();
+        }
+        function toggleMenuAvail(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            const m = state.menu.find(x => x.id === id);
+            if (m) { m.available = !m.available; saveState(); renderMenuCatalog(); renderRegisterGrid(); }
+        }
+        function deleteMenuItem(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            state.menu = state.menu.filter(m => m.id !== id);
+            saveState();
+            renderMenuCatalog();
+            renderRegisterGrid();
+        }
+        function renderMenuCatalog() {
+            const canMenu = hasPerm('menu');
+            document.getElementById('menuCatalogBody').innerHTML = state.menu.map(m => {
+                const rec = (m.recipe || []).map(r => {
+                    const inv = state.inventory.find(i => i.id === r.invId);
+                    return inv ? `${inv.name} (${r.qty}${inv.usageUnit})` : '';
+                }).filter(Boolean).join(', ') || 'None';
+                return `
+                    <tr>
+                        <td class="font-bold">${m.name}</td>
+                        <td><span class="badge badge-neutral">${m.category}</span></td>
+                        <td>${fmtMoney(m.price)}</td>
+                        <td class="text-xs">${rec}</td>
+                        <td><button type="button" onclick="toggleMenuAvail('${m.id}')" class="badge ${m.available ? 'badge-success' : 'badge-danger'} ${canMenu ? 'cursor-pointer' : ''}">${m.available ? 'Available' : 'Off'}</button></td>
+                        <td class="whitespace-nowrap">
+                            ${canMenu ? `
+                                <button type="button" onclick="editMenuItem('${m.id}')" class="btn btn-outline btn-sm">Edit</button>
+                                <button type="button" onclick="deleteMenuItem('${m.id}')" class="btn btn-danger btn-sm">Del</button>
+                            ` : '<span class="text-xs" style="color:var(--text-soft);">View only</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="6" class="text-center py-4" style="color:var(--text-soft);">No menu items yet.</td></tr>`;
+        }
+
+        // Modifiers CRUD
+        function saveModifier() {
+            if (!hasPerm('menu')) { toast('Permission denied for Modifiers', 'error'); return; }
+            const id = document.getElementById('modEditId').value || uid('mod');
+            const obj = {
+                id,
+                name: document.getElementById('modName').value.trim(),
+                price: Number(document.getElementById('modPrice').value || 0),
+                category: document.getElementById('modCategory').value.trim() || 'ALL',
+                invId: document.getElementById('modInvId').value || '',
+                invQty: Number(document.getElementById('modInvQty').value || 0),
+                available: true
+            };
+            const idx = state.modifiers.findIndex(m => m.id === id);
+            if (idx >= 0) state.modifiers[idx] = Object.assign(state.modifiers[idx], obj);
+            else state.modifiers.push(obj);
+            saveState();
+            resetModForm();
+            renderModifiersTable();
+            toast('Modifier saved', 'success');
+        }
+        function resetModForm() {
+            ['modEditId', 'modName'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('modPrice').value = 0;
+            populateCategorySelects();
+            document.getElementById('modCategory').value = 'ALL';
+            document.getElementById('modInvId').value = '';
+            document.getElementById('modInvQty').value = 0;
+        }
+        function editModifier(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            const m = state.modifiers.find(x => x.id === id);
+            if (!m) return;
+            populateCategorySelects();
+            document.getElementById('modEditId').value = m.id;
+            document.getElementById('modName').value = m.name;
+            document.getElementById('modPrice').value = m.price;
+            document.getElementById('modCategory').value = m.category;
+            document.getElementById('modInvId').value = m.invId || '';
+            document.getElementById('modInvQty').value = m.invQty || 0;
+        }
+        function toggleModAvail(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            const m = state.modifiers.find(x => x.id === id);
+            if (m) { m.available = !m.available; saveState(); renderModifiersTable(); }
+        }
+        function deleteModifier(id) {
+            if (!hasPerm('menu')) { toast('Permission denied', 'error'); return; }
+            state.modifiers = state.modifiers.filter(m => m.id !== id);
+            saveState();
+            renderModifiersTable();
+        }
+        function renderModifiersTable() {
+            const canMenu = hasPerm('menu');
+            document.getElementById('modifiersTableBody').innerHTML = state.modifiers.map(m => {
+                const inv = state.inventory.find(i => i.id === m.invId);
+                const link = inv ? `${inv.name} (${m.invQty} ${inv.usageUnit})` : 'None';
+                return `
+                    <tr>
+                        <td class="font-bold">${m.name}</td>
+                        <td><span class="badge ${Number(m.price) > 0 ? 'badge-info' : 'badge-success'}">${Number(m.price) > 0 ? fmtMoney(m.price) : 'FREE'}</span></td>
+                        <td>${m.category}</td>
+                        <td class="text-xs">${link}</td>
+                        <td><button type="button" onclick="toggleModAvail('${m.id}')" class="badge ${m.available ? 'badge-success' : 'badge-danger'} ${canMenu ? 'cursor-pointer' : ''}">${m.available ? 'On' : 'Off'}</button></td>
+                        <td class="whitespace-nowrap">
+                            ${canMenu ? `
+                                <button type="button" onclick="editModifier('${m.id}')" class="btn btn-outline btn-sm">Edit</button>
+                                <button type="button" onclick="deleteModifier('${m.id}')" class="btn btn-danger btn-sm">Del</button>
+                            ` : '<span class="text-xs" style="color:var(--text-soft);">View only</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="6" class="text-center py-4" style="color:var(--text-soft);">No modifiers added yet.</td></tr>`;
+        }
+
+        // ==================== SALES REPORTS, REFUNDS DEDUCTION & CSV ====================
+        function setReportPreset(type) {
+            const now = new Date();
+            if (type === 'today') {
+                const t = todayISO();
+                document.getElementById('repDateFrom').value = t;
+                document.getElementById('repDateTo').value = t;
+            } else if (type === 'month') {
+                const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+                document.getElementById('repDateFrom').value = start;
+                document.getElementById('repDateTo').value = todayISO();
+            } else {
+                document.getElementById('repDateFrom').value = '';
+                document.getElementById('repDateTo').value = '';
+            }
+            renderReports();
+        }
+        function getFilteredSales() {
+            const from = document.getElementById('repDateFrom').value;
+            const to = document.getElementById('repDateTo').value;
+            return state.sales.filter(s => (!from || s.date >= from) && (!to || s.date <= to));
+        }
+        function renderReports() {
+            const sales = getFilteredSales();
+            let gross = 0, refunds = 0;
+            const modes = { cash: { c: 0, r: 0 }, mobile: { c: 0, r: 0 }, card: { c: 0, r: 0 } };
+            const cats = {};
+
+            sales.forEach(s => {
+                gross += Number(s.total || 0);
+                modes.cash.c += Number(s.payments?.cash || 0);
+                modes.mobile.c += Number(s.payments?.mobile || 0);
+                modes.card.c += Number(s.payments?.card || 0);
+                const rSum = getSaleRefundTotals(s);
+                refunds += rSum.total;
+                modes.cash.r += rSum.cash;
+                modes.mobile.r += rSum.mobile;
+                modes.card.r += rSum.card;
+
+                s.items.forEach(item => {
+                    const cat = item.category || 'Uncategorized';
+                    if (!cats[cat]) cats[cat] = { name: cat, qty: 0, revenue: 0 };
+                    cats[cat].qty += Number(item.qty || 0);
+                    cats[cat].revenue += getCartLineUnitTotal(item) * Number(item.qty || 0);
+                });
+            });
+
+            document.getElementById('kpiGross').textContent = fmtMoney(gross);
+            document.getElementById('kpiRefunds').textContent = fmtMoney(refunds);
+            document.getElementById('kpiNet').textContent = fmtMoney(gross - refunds);
+            document.getElementById('kpiOrders').textContent = sales.length;
+
+            document.getElementById('repModeBody').innerHTML = [
+                ['Cash', modes.cash.c, modes.cash.r],
+                ['Mobile Money', modes.mobile.c, modes.mobile.r],
+                ['Card', modes.card.c, modes.card.r]
+            ].map(([lbl, c, r]) => `
+                <tr>
+                    <td class="font-bold">${lbl}</td>
+                    <td>${fmtMoney(c)}</td>
+                    <td style="color:var(--danger);">${fmtMoney(r)}</td>
+                    <td class="font-black" style="color:var(--accent);">${fmtMoney(c - r)}</td>
+                </tr>
+            `).join('');
+
+            const sortKey = document.getElementById('catSortSelect').value;
+            const catList = Object.values(cats).sort((a, b) => {
+                if (sortKey === 'revenue_desc') return b.revenue - a.revenue;
+                if (sortKey === 'revenue_asc') return a.revenue - b.revenue;
+                if (sortKey === 'qty_desc') return b.qty - a.qty;
+                return a.name.localeCompare(b.name);
+            });
+            document.getElementById('repCategoryBody').innerHTML = catList.map(c => `
+                <tr><td class="font-bold">${c.name}</td><td>${c.qty}</td><td>${fmtMoney(c.revenue)}</td></tr>
+            `).join('') || `<tr><td colspan="3" class="text-center py-4" style="color:var(--text-soft);">No sales in range.</td></tr>`;
+
+            const canRefund = hasPerm('refunds') || isCurrentUserOwner();
+            document.getElementById('salesHistoryBody').innerHTML = sales.map(s => {
+                const rSum = getSaleRefundTotals(s);
+                const status = rSum.total <= 0 ? ['PAID', 'badge-success'] : (rSum.total + 0.01 >= s.total ? ['REFUNDED', 'badge-danger'] : ['PARTIAL REFUND', 'badge-warning']);
+                return `
+                    <tr>
+                        <td class="font-bold">${s.receiptNo}</td>
+                        <td>${new Date(s.timestamp).toLocaleString()}</td>
+                        <td>${s.server}</td>
+                        <td>${fmtMoney(s.total)}</td>
+                        <td style="color:var(--danger);">${fmtMoney(rSum.total)}</td>
+                        <td><span class="badge ${status[1]}">${status[0]}</span></td>
+                        <td class="whitespace-nowrap">
+                            <button type="button" onclick="openReceiptById('${s.id}')" class="btn btn-outline btn-sm">Receipt</button>
+                            ${canRefund && rSum.total + 0.01 < s.total ? `<button type="button" onclick="startRefundFlow('${s.id}')" class="btn btn-danger btn-sm">Refund</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="7" class="text-center py-4" style="color:var(--text-soft);">No sales recorded.</td></tr>`;
+        }
+
+        function printSalesReport() {
+            const from = document.getElementById('repDateFrom').value || 'Start';
+            const to = document.getElementById('repDateTo').value || 'Now';
+            document.getElementById('printArea').innerHTML = `
+                <div style="text-align:center; margin-bottom:10px;">
+                    <h2>${state.settings.bizName} — Sales Report</h2>
+                    <div>Range: ${from} to ${to}</div>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <strong>Gross:</strong> ${document.getElementById('kpiGross').textContent} |
+                    <strong>Refunds:</strong> ${document.getElementById('kpiRefunds').textContent} |
+                    <strong>Net:</strong> ${document.getElementById('kpiNet').textContent}
+                </div>
+                <table border="1" cellspacing="0" cellpadding="4" style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+                    <thead><tr><th>Payment Mode</th><th>Collected</th><th>Refunded</th><th>Net Total</th></tr></thead>
+                    <tbody>${document.getElementById('repModeBody').innerHTML}</tbody>
+                </table>
+                <table border="1" cellspacing="0" cellpadding="4" style="width:100%; border-collapse:collapse;">
+                    <thead><tr><th>Category</th><th>Qty Sold</th><th>Gross Revenue</th></tr></thead>
+                    <tbody>${document.getElementById('repCategoryBody').innerHTML}</tbody>
+                </table>
+            `;
+            window.print();
+        }
+
+        function exportSalesCsv() {
+            const sales = getFilteredSales();
+            const lines = [['Receipt', 'Date', 'Server', 'OrderType', 'OriginalPayment', 'Item', 'Category', 'Qty', 'Modifiers', 'Note', 'LineTotal', 'Discount', 'SaleRefunded', 'RefundMethodsUsed'].join(',')];
+            sales.forEach(s => {
+                const refTotal = getSaleRefundTotals(s).total;
+                const origPay = `"${formatOriginalPaymentSummary(s).replace(/"/g, '""')}"`;
+                const refMethodsStr = `"${(s.refunds || []).map(r => `${formatRefundMethodLabel(r.refundMethod || 'cash')}:${Number(r.amount ?? ((Number(r.cash || 0) + Number(r.mobile || 0) + Number(r.card || 0))))}`).join('; ').replace(/"/g, '""')}"`;
+                s.items.forEach(it => {
+                    const mods = (it.modifiers || []).map(m => `${m.name}(${m.price})`).join('; ');
+                    const lineTotal = getCartLineUnitTotal(it) * it.qty;
+                    lines.push([s.receiptNo, s.date, `"${s.server}"`, s.orderType, origPay, `"${it.name}"`, `"${it.category}"`, it.qty, `"${mods}"`, `"${(it.note || '').replace(/"/g, '""')}"`, lineTotal, s.discount || 0, refTotal, refMethodsStr].join(','));
+                });
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `kaha-pos-sales-${todayISO()}.csv`;
+            a.click();
+            toast('CSV exported', 'success');
+        }
+
+        // ==================== SETTINGS, HARDWARE BRIDGE & ROLES ====================
+        function openWhatsAppSupport() {
+            const msg = encodeURIComponent(`Hello Kaha POS Support, I need assistance with ${state.settings.bizName}.`);
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank', 'noopener,noreferrer');
+        }
+        function renderSettings() {
+            const s = state.settings;
+            document.getElementById('setBizName').value = s.bizName || '';
+            document.getElementById('setCurrency').value = s.currency || 'UGX';
+            document.getElementById('setBizPhone').value = s.phone || '';
+            document.getElementById('setBizAddress').value = s.address || '';
+            document.getElementById('setReceiptFooter').value = s.receiptFooter || '';
+            document.getElementById('hwType').value = s.hwType || 'browser';
+            document.getElementById('hwTarget').value = s.hwTarget || '';
+            document.getElementById('hwDrawer').value = String(Boolean(s.hwDrawer));
+            renderRolesTable();
+        }
+        function saveBusinessSettings() {
+            if (!hasPerm('settings')) { toast('Permission denied for Settings', 'error'); return; }
+            state.settings.bizName = document.getElementById('setBizName').value.trim() || 'Kaha POS Systems';
+            state.settings.currency = document.getElementById('setCurrency').value.trim() || 'UGX';
+            state.settings.phone = document.getElementById('setBizPhone').value.trim();
+            state.settings.address = document.getElementById('setBizAddress').value.trim();
+            state.settings.receiptFooter = document.getElementById('setReceiptFooter').value.trim();
+            saveState();
+            applyUserPermissions();
+            renderAll();
+            toast('Business details saved', 'success');
+        }
+        function saveHardwareSettings() {
+            if (!hasPerm('settings')) { toast('Permission denied for Hardware Settings', 'error'); return; }
+            state.settings.hwType = document.getElementById('hwType').value;
+            state.settings.hwTarget = document.getElementById('hwTarget').value.trim();
+            state.settings.hwDrawer = document.getElementById('hwDrawer').value === 'true';
+            saveState();
+            toast('Hardware settings saved', 'success');
+        }
+        function testHardwareBridge() {
+            if (window.KahaHardwareBridge?.testConnection) {
+                try {
+                    window.KahaHardwareBridge.testConnection(state.settings);
+                    if (state.settings.hwDrawer && window.KahaHardwareBridge?.openCashDrawer) {
+                        window.KahaHardwareBridge.openCashDrawer();
+                    }
+                    toast('Hardware bridge invoked', 'success');
+                } catch (e) { toast('Hardware bridge error', 'error'); }
+            } else {
+                toast('Browser print mode ready (no native bridge attached)', 'info');
+            }
+        }
+
+        function saveRole() {
+            if (!hasPerm('roles') && !isCurrentUserOwner()) { toast('Only Owner or authorized role manager can edit roles', 'error'); return; }
+            const id = document.getElementById('roleEditId').value || uid('role');
+            const name = document.getElementById('roleName').value.trim();
+            const pin = document.getElementById('rolePin').value.trim();
+            if (!name || !pin) { toast('Role name and PIN required', 'warning'); return; }
+            const conflict = state.roles.find(r => r.pin === pin && r.id !== id);
+            if (conflict) { toast(`PIN already used by ${conflict.name}`, 'error'); return; }
+            const isOwnerRole = id === 'role_owner' || name.toLowerCase() === 'owner';
+            const perms = normalizeRolePerms({
+                register: document.getElementById('permRegister').checked,
+                pending: document.getElementById('permPending').checked,
+                menu: document.getElementById('permMenu').checked,
+                categories: document.getElementById('permCategories').checked,
+                inventory: document.getElementById('permInventory').checked,
+                wastage: document.getElementById('permWastage').checked,
+                reports: document.getElementById('permReports').checked,
+                refunds: document.getElementById('permRefunds').checked,
+                roles: document.getElementById('permRoles').checked,
+                settings: document.getElementById('permSettings').checked
+            }, isOwnerRole);
+            const idx = state.roles.findIndex(r => r.id === id);
+            if (idx >= 0) {
+                state.roles[idx] = Object.assign(state.roles[idx], { name, pin, perms });
+                if (currentUser && currentUser.id === id) currentUser = state.roles[idx];
+            } else {
+                state.roles.push({ id, name, pin, builtIn: false, perms });
+            }
+            saveState();
+            resetRoleForm();
+            renderRolesTable();
+            applyUserPermissions();
+            toast('Role & permissions saved', 'success');
+        }
+        function resetRoleForm() {
+            document.getElementById('roleEditId').value = '';
+            document.getElementById('roleName').value = '';
+            document.getElementById('rolePin').value = '';
+            document.getElementById('permRegister').checked = true;
+            document.getElementById('permPending').checked = true;
+            document.getElementById('permMenu').checked = false;
+            document.getElementById('permCategories').checked = false;
+            document.getElementById('permInventory').checked = false;
+            document.getElementById('permWastage').checked = false;
+            document.getElementById('permReports').checked = false;
+            document.getElementById('permRefunds').checked = false;
+            document.getElementById('permRoles').checked = false;
+            document.getElementById('permSettings').checked = false;
+        }
+        function editRole(id) {
+            if (!hasPerm('roles') && !isCurrentUserOwner()) { toast('Permission denied', 'error'); return; }
+            const r = state.roles.find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('roleEditId').value = r.id;
+            document.getElementById('roleName').value = r.name;
+            document.getElementById('rolePin').value = r.pin;
+            document.getElementById('permRegister').checked = Boolean(r.perms.register);
+            document.getElementById('permPending').checked = Boolean(r.perms.pending);
+            document.getElementById('permMenu').checked = Boolean(r.perms.menu);
+            document.getElementById('permCategories').checked = Boolean(r.perms.categories);
+            document.getElementById('permInventory').checked = Boolean(r.perms.inventory);
+            document.getElementById('permWastage').checked = Boolean(r.perms.wastage);
+            document.getElementById('permReports').checked = Boolean(r.perms.reports);
+            document.getElementById('permRefunds').checked = Boolean(r.perms.refunds);
+            document.getElementById('permRoles').checked = Boolean(r.perms.roles);
+            document.getElementById('permSettings').checked = Boolean(r.perms.settings);
+        }
+        function deleteRole(id) {
+            if (!hasPerm('roles') && !isCurrentUserOwner()) { toast('Permission denied', 'error'); return; }
+            const r = state.roles.find(x => x.id === id);
+            if (!r || r.id === 'role_owner') { toast('Owner role cannot be deleted', 'error'); return; }
+            state.roles = state.roles.filter(x => x.id !== id);
+            saveState();
+            renderRolesTable();
+            toast('Role deleted', 'warning');
+        }
+        function renderRolesTable() {
+            document.getElementById('rolesTableBody').innerHTML = state.roles.map(r => {
+                const perms = Object.entries(r.perms || {}).filter(([, v]) => v).map(([k]) => k).join(', ');
+                return `
+                    <tr>
+                        <td class="font-bold">${r.name}</td>
+                        <td>${r.pin}</td>
+                        <td class="text-xs">${perms}</td>
+                        <td class="whitespace-nowrap">
+                            <button type="button" onclick="editRole('${r.id}')" class="btn btn-outline btn-sm">Edit</button>
+                            ${r.id !== 'role_owner' ? `<button type="button" onclick="deleteRole('${r.id}')" class="btn btn-danger btn-sm">Del</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderAll() {
+            renderCategoriesManager();
+            renderRegisterGrid();
+            renderCart();
+            renderInventoryTable();
+            populateInvDropdowns();
+            renderMenuCatalog();
+            renderModifiersTable();
+            renderPoHistory();
+            renderWastageHistory();
+            renderReports();
+            renderSettings();
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = (() => {
+                try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (e) { return 'light'; }
+            })();
+            applyTheme(savedTheme);
+            state = loadState();
+            if (!localStorage.getItem(STORAGE_KEY)) saveState();
+            document.getElementById('poDate').value = todayISO();
+            document.getElementById('wasteDate').value = todayISO();
+            document.getElementById('loginScreen').style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
